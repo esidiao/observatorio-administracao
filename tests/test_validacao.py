@@ -31,24 +31,72 @@ REPO = Path(__file__).resolve().parent.parent
 DATA = REPO / "data"
 DADOS_BRUTOS = REPO / "etl" / "dados"
 
-CENSO = 2024
+CENSO = 2025
 CICLO_CPC = "2022"
 
 # ------------------------------------------------------------------ âncoras
-REGISTROS_CENSO = 19205           # rótulo CINE EXATO "Administração"
+#
+# A EDIÇÃO MUDOU DE FORMA, NÃO SÓ DE NÚMERO.
+#
+# O INEP normalizou os microdados em 2025: o cadastro único virou sete tabelas
+# e `TP_DIMENSAO` deixou de existir. Por isso `REGISTROS_CENSO` cai de 19.205
+# para 2.082 sem que nada tenha encolhido — antes era uma linha por curso E POR
+# CAMADA, e em Administração, onde cada curso a distância tem milhares de
+# polos, a diferença é brutal. Comparar os dois números como série anunciaria
+# um colapso que não houve.
+#
+# E AQUI A OFERTA A DISTÂNCIA NÃO FOI ENCERRADA.
+#
+# O Decreto 12.456/2025 alcança os cursos da área da saúde; Administração não é
+# um deles. Medido: 419 cursos a distância EM ATIVIDADE, com 781.403 vagas, dois
+# terços da capacidade. Nos irmãos de saúde a mesma edição deixou a capacidade
+# ativa a distância em zero. É por isso que o guarda `vagas_ead > 0` continua
+# valendo aqui com o sinal original.
+REGISTROS_CENSO = 2082            # cursos, não mais curso × camada
 UFS_COM_PRESENCIAL = 27
-MUNICIPIOS_COM_OFERTA = 688
-VAGAS_PRESENCIAL = 372698
-VAGAS_EAD = 752523
-CAPACIDADE_TOTAL = 1125221
-PCT_EAD = 66.9
-POLOS_REGISTROS = 17011
-POLOS_MUNICIPIOS = 3085
-MUNICIPIOS_COM_OFERTA_OU_POLO = 3090
-MATRICULAS = 652934
-CONCLUINTES = 76889
+MUNICIPIOS_COM_OFERTA = 674       # presencial ou semipresencial, em atividade
+VAGAS_PRESENCIAL = 378153
+VAGAS_EAD = 781403
+VAGAS_SEMIPRESENCIAL = 3403       # categoria nova, ainda pequena aqui
+CAPACIDADE_TOTAL = 1162959        # ativa: presencial + a distância + semipres.
+PCT_EAD = 67.2
+CURSOS_EAD_ATIVOS = 419
 
-IES_DISTINTAS = 1386              # no país, não a soma das contagens por UF
+# Situação de curso, coluna que só existe de 2025 em diante.
+VAGAS_EM_EXTINCAO = 1893
+CURSOS_EM_EXTINCAO = 40
+
+# Polos contados por LOCAL distinto, e separados pela situação do curso que
+# atendem. Polo de curso presencial não entra em nenhum dos dois: a fonte marca
+# 780 endereços de curso presencial como polo.
+#
+# A comparação com 2024 (17.011 registros em 3.085 municípios) NÃO é
+# comparação: em 2025 o polo mora na tabela de local de oferta, que lista o
+# endereço de cada local por curso, enquanto o cadastro de 2024 trazia uma
+# linha agregada por camada.
+POLOS_REGISTROS = 41666
+POLOS_MUNICIPIOS = 3837
+POLOS_EM_EXTINCAO = 49
+POLOS_EM_EXTINCAO_MUNICIPIOS = 42
+# Polo que a fonte não localiza, e polo que a fonte não identifica. Os dois
+# contados e declarados, nenhum atribuído nem colapsado.
+POLOS_SEM_UF_ATIVOS = 120
+POLOS_SEM_UF_EM_EXTINCAO = 1
+POLOS_SEM_CODIGO_ATIVOS = 346
+POLOS_SEM_CODIGO_EM_EXTINCAO = 3
+
+MUNICIPIOS_COM_OFERTA_OU_POLO = 3842
+MATRICULAS = 653449
+CONCLUINTES = 73963
+INGRESSOS = 344653
+
+# 37 cursos a distância vêm sem local de oferta próprio e são atribuídos à
+# UF-sede da mantenedora: 209.627 vagas, 18% da capacidade ativa. Nenhum curso
+# presencial é atribuído assim, e um teste garante isso.
+ATRIBUIDAS_PELA_SEDE_LINHAS = 37
+ATRIBUIDAS_PELA_SEDE_VAGAS = 209627
+
+IES_DISTINTAS = 1324              # no país, não a soma das contagens por UF
 
 CURSOS_AVALIADOS = 1805
 UFS_AVALIADAS = 27
@@ -60,13 +108,16 @@ CONCLUINTES_PARTICIPANTES = 82636
 # Registros que uma busca por SUBSTRING "administra" acrescentaria, por rótulo.
 # Estão aqui para que a exclusão de Administração pública seja uma decisão
 # TESTADA, e não um efeito colateral de como o filtro foi escrito.
+# Medido no Censo 2025. Os rótulos são os mesmos de 2024; as contagens caem em
+# bloco pelo mesmo motivo de `REGISTROS_CENSO` — uma linha por curso em vez de
+# uma por curso × camada.
 VIZINHOS_CINE = {
-    "Administração pública": 3530,
-    "Programas interdisciplinares abrangendo negócios, administração e direito": 1367,
+    "Administração pública": 111,
+    "Programas interdisciplinares abrangendo negócios, administração e direito": 26,
     "Programas abrangendo negócios, administração e direito em processo de "
-    "definição da classificação": 8,
+    "definição da classificação": 7,
 }
-REGISTROS_A_MAIS_POR_SUBSTRING = 4905
+REGISTROS_A_MAIS_POR_SUBSTRING = 144
 
 MUNICIPIOS_BRASIL = 5571          # IBGE, desde a instalação de Boa Esperança
 MUNICIPIOS_MT = 142               # do Norte (MT) em 01/01/2025
@@ -78,6 +129,21 @@ def _ler(nome):
         raise SystemExit(
             f"[ERRO] {caminho} ausente. Rode o pipeline antes dos testes.")
     return json.loads(caminho.read_text(encoding="utf-8"))
+
+
+def _esquema():
+    prov = _ler("_proveniencia.json").get("fontes", {}).get("censo", {})
+    return prov.get("esquema", "unico")
+
+
+def _fatia_de_curso():
+    import csv
+    csv.field_size_limit(1 << 24)
+    caminho = DADOS_BRUTOS / f"curso_administracao_{CENSO}.csv"
+    if not caminho.exists():
+        return None
+    with caminho.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter=";"))
 
 
 def _soma(ufs, campo):
@@ -187,6 +253,90 @@ def test_vagas_presenciais_e_ead():
                      "de polo em vez das de sede")
 
 
+def test_o_esquema_declarado_bate_com_a_edicao():
+    """
+    Garante que as invariantes do esquema normalizado vão ACORDAR.
+
+    Sem isto, bastaria a proveniência trazer a chave errada para os testes que
+    dependem do esquema ficarem inertes para sempre — passando sem olhar nada,
+    inclusive depois de a edição nova entrar. Teste que se desliga sozinho e
+    continua verde é pior que teste ausente, porque dá a impressão de
+    cobertura.
+    """
+    esperado = "normalizado" if CENSO >= 2025 else "unico"
+    assert _esquema() == esperado, (
+        f"o Censo publicado é {CENSO} e a proveniência declara esquema "
+        f"{_esquema()!r}; esperado {esperado!r}.")
+
+
+def test_a_ead_aqui_continua_viva():
+    """
+    O guarda da EaD aqui tem o sinal ORIGINAL, e isso é uma decisão.
+
+    Nos observatórios de saúde desta família o mesmo teste foi reescrito em
+    2025: o Decreto 12.456/2025 encerrou a graduação inteiramente a distância
+    naqueles cursos, e lá `vagas_ead == 0` passou a ser a verdade — com a
+    exigência de que o zero venha acompanhado de capacidade em extinção, que é
+    o rastro que a lei deixa.
+
+    Administração não é curso de saúde, o decreto não a alcança, e a medição
+    confirma: 419 cursos a distância em atividade. Então aqui zero continua
+    sendo sintoma de leitura errada, como sempre foi — somar a tabela errada,
+    ou ignorar as linhas sem local de oferta próprio, zeraria o campo.
+    """
+    ufs = _ler("nacional.json")["ufs"]
+    ead = _soma(ufs, "vagas_ead")
+    assert ead == VAGAS_EAD, f"vagas a distância: esperado {VAGAS_EAD}, veio {ead}"
+    assert ead > 0, (
+        "vagas a distância zeradas. Em Administração a modalidade não foi "
+        "encerrada por decreto, então zero é sintoma de leitura errada — e o "
+        "mais provável é a oferta sem local de oferta próprio ter caído num "
+        "`continue`.")
+    assert _soma(ufs, "n_cursos_ead") == CURSOS_EAD_ATIVOS, (
+        f"cursos a distância em atividade: esperado {CURSOS_EAD_ATIVOS}, veio "
+        f"{_soma(ufs, 'n_cursos_ead')}")
+    semi = _soma(ufs, "vagas_semipresencial")
+    assert semi == VAGAS_SEMIPRESENCIAL, (
+        f"vagas semipresenciais: esperado {VAGAS_SEMIPRESENCIAL}, veio {semi}")
+    assert _soma(ufs, "vagas_em_extincao") == VAGAS_EM_EXTINCAO, (
+        f"vagas em extinção: esperado {VAGAS_EM_EXTINCAO}, veio "
+        f"{_soma(ufs, 'vagas_em_extincao')}")
+    assert (_soma(ufs, "vagas_presencial") + ead + semi) == CAPACIDADE_TOTAL, (
+        "a capacidade ativa publicada não é a soma dos formatos ativos")
+
+
+def test_so_a_oferta_sem_endereco_e_atribuida_pela_sede():
+    """
+    Atribuir pela mantenedora é legítimo para um caso e proibido para o outro.
+
+    Até 2024 `TP_DIMENSAO` separava a SEDE de curso a distância — sem UF por
+    natureza, e atribuída pela mantenedora — da camada "sem localização", que
+    era a fonte dizendo que NÃO SABE onde aquilo está, e que não se atribui.
+    Sem essa coluna, o que separa os dois é o FORMATO DE OFERTA: curso
+    presencial tem endereço por definição, então presencial sem localização é
+    informação faltando, não oferta deslocalizada.
+
+    Aqui isso pesa 18% da capacidade: 209.627 vagas chegam à UF por atribuição.
+    """
+    if _esquema() != "normalizado":
+        return
+    cursos = _fatia_de_curso()
+    if cursos is None:
+        return
+    sem_uf = [l for l in cursos if not (l.get("SG_UF_LO") or "").strip()]
+    presenciais = [l for l in sem_uf
+                   if (l.get("TP_MODALIDADE_ENSINO") or "").strip() == "1"]
+    meta = _ler("bruto.json")["metadados"]
+    por_ies = (meta.get("sem_localizacao") or {}).get(
+        "atribuidas_pela_sede_da_ies") or {}
+    assert por_ies.get("linhas", 0) == len(sem_uf) - len(presenciais), (
+        f"{len(sem_uf)} cursos sem local de oferta, {len(presenciais)} deles "
+        f"presenciais, e {por_ies.get('linhas')} atribuições pela sede. Os "
+        "presenciais não podem estar entre as atribuídas.")
+    assert por_ies.get("linhas") == ATRIBUIDAS_PELA_SEDE_LINHAS
+    assert por_ies.get("vagas") == ATRIBUIDAS_PELA_SEDE_VAGAS
+
+
 def test_participacao_da_ead():
     ufs = _ler("nacional.json")["ufs"]
     pct = round(100 * _soma(ufs, "vagas_ead") / _soma(ufs, "vagas_total"), 1)
@@ -194,10 +344,40 @@ def test_participacao_da_ead():
 
 
 def test_polos_ead():
+    """
+    Três populações de polo, e duas formas de a fonte não dizer o que é um polo.
+
+    A bandeira de polo marca, na mesma tabela, a rede de curso em extinção, a
+    de curso ativo não presencial e 780 endereços de curso PRESENCIAL. Somar as
+    três publica um alcance que não corresponde a rede nenhuma.
+
+    E há duas ausências, contadas e declaradas em vez de absorvidas: 121 linhas
+    de polo vêm sem UF — e polo é por definição um endereço, então não há o que
+    inferir — e 349 vêm sem `CO_LOCAL_OFERTA`. Essas últimas tinham o pior
+    tratamento possível: o código vazio entrava no conjunto de locais como se
+    fosse um local, e todas as linhas sem código de uma mesma UF colapsavam em
+    UM polo inventado. O município delas, que é conhecido, continua contando.
+    """
     ufs = _ler("nacional.json")["ufs"]
-    registros = _soma(ufs, "ead_polos_registros")
-    assert registros == POLOS_REGISTROS, (
-        f"registros de polo: esperado {POLOS_REGISTROS}, veio {registros}")
+    assert _soma(ufs, "ead_polos_registros") == POLOS_REGISTROS, (
+        f"polos da rede ativa: esperado {POLOS_REGISTROS}, veio "
+        f"{_soma(ufs, 'ead_polos_registros')}")
+    assert _soma(ufs, "ead_polos_municipios") == POLOS_MUNICIPIOS
+    assert _soma(ufs, "polos_em_extincao") == POLOS_EM_EXTINCAO
+    assert (_soma(ufs, "polos_em_extincao_municipios")
+            == POLOS_EM_EXTINCAO_MUNICIPIOS)
+
+    sl = _ler("bruto.json")["metadados"].get("sem_localizacao") or {}
+    sem_uf = sl.get("polos_sem_uf") or {}
+    sem_codigo = sl.get("polos_sem_codigo") or {}
+    assert sem_uf.get("ativos") == POLOS_SEM_UF_ATIVOS, (
+        f"polos ativos sem UF: esperado {POLOS_SEM_UF_ATIVOS}, veio "
+        f"{sem_uf.get('ativos')}")
+    assert sem_uf.get("em_extincao") == POLOS_SEM_UF_EM_EXTINCAO
+    assert sem_codigo.get("ativos") == POLOS_SEM_CODIGO_ATIVOS, (
+        f"linhas de polo ativo sem código de local: esperado "
+        f"{POLOS_SEM_CODIGO_ATIVOS}, veio {sem_codigo.get('ativos')}")
+    assert sem_codigo.get("em_extincao") == POLOS_SEM_CODIGO_EM_EXTINCAO
 
 
 def test_fluxo():
@@ -259,18 +439,41 @@ def test_concentracao_e_calculada_sobre_a_capacidade_total():
                                    or f"IES:{codigo}")
             uf_sede[codigo] = (linha.get("SG_UF_IES") or "").strip().upper() or None
 
+    # A REIMPLEMENTACAO TEM DE ACOMPANHAR O ESQUEMA DA EDICAO.
+    #
+    # Ate 2024 a camada vinha em `TP_DIMENSAO` (1 presencial, 3 sede de EaD) e
+    # as quantidades em `QT_VG_TOTAL`. Em 2025 o INEP normalizou os microdados:
+    # a camada deixou de existir, a UF virou `SG_UF_LO`, as vagas viraram
+    # `QT_VAGA_TOTAL`, e passou a haver `TP_SITUACAO` — curso em extincao nao
+    # entra na capacidade ativa, que e a base do HHI publicado.
+    #
+    # Deixar a leitura antiga aqui nao faria o teste "passar errado": as
+    # colunas somem, a soma da zero, e ele falha. Mas falha dizendo
+    # "recalculado 0", que parece defeito do pipeline e nao do teste — foi
+    # exatamente o que aconteceu. A reimplementacao independente so vale
+    # enquanto le a fonte do jeito que ela esta.
+    normalizado = _esquema() == "normalizado"
+    col_vagas = "QT_VAGA_TOTAL" if normalizado else "QT_VG_TOTAL"
     vagas = defaultdict(int)
     with open(cursos, encoding="utf-8") as f:
         for linha in csv.DictReader(f, delimiter=";"):
-            dim = (linha.get("TP_DIMENSAO") or "").strip()
-            if dim not in ("1", "3"):
-                continue
-            bruto = (linha.get("QT_VG_TOTAL") or "").strip()
+            cod_ies = (linha.get("CO_IES") or "").strip()
+            if normalizado:
+                if (linha.get("TP_SITUACAO") or "").strip() != "1":
+                    continue
+                formato = (linha.get("TP_MODALIDADE_ENSINO") or "").strip()
+                sigla = (linha.get("SG_UF_LO") or "").strip().upper()
+                if not sigla and formato != "1":
+                    sigla = uf_sede.get(cod_ies)
+            else:
+                dim = (linha.get("TP_DIMENSAO") or "").strip()
+                if dim not in ("1", "3"):
+                    continue
+                sigla = (uf_sede.get(cod_ies) if dim == "3"
+                         else (linha.get("SG_UF") or "").strip().upper())
+            bruto = (linha.get(col_vagas) or "").strip()
             if not bruto.lstrip("-").isdigit() or int(bruto) <= 0:
                 continue
-            cod_ies = (linha.get("CO_IES") or "").strip()
-            sigla = (uf_sede.get(cod_ies) if dim == "3"
-                     else (linha.get("SG_UF") or "").strip().upper())
             if sigla != "SP":
                 continue
             vagas[mantenedora.get(cod_ies, f"IES:{cod_ies}")] += int(bruto)

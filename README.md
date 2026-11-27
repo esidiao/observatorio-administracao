@@ -10,31 +10,71 @@ Compartilham o método e o design system; não compartilham código, dados nem d
 
 ## O que este observatório mede
 
-| | Administração (Censo 2024) | Fonoaudiologia, para escala |
+| | Administração (Censo 2025) | Fonoaudiologia, para escala |
 |---|---:|---:|
-| Registros no Censo, rótulo CINE exato | **19.205** | 939 |
-| UFs com oferta presencial | **27** de 27 | 24 |
-| Municípios com oferta presencial | **688** | 83 |
-| Municípios com polo de EaD | **3.085** | 618 |
-| Polos de EaD (registros) | **17.011** | 793 |
-| Vagas presenciais | **372.698** | 17.028 |
-| Vagas EaD (atribuídas à UF-sede) | **752.523** | 12.876 |
-| Capacidade total | **1.125.221** | 29.904 |
-| Participação da EaD | **66,9%** | 43,1% |
-| Matrículas | **652.934** | 22.996 |
-| Concluintes | **76.889** | 2.027 |
-| IES distintas | **1.386** | 129 |
+| Cursos no Censo, rótulo CINE exato | **2.082** | 209 |
+| UFs com oferta presencial | **27** de 27 | 26 |
+| Municípios com oferta presencial ou semipresencial | **674** | 119 |
+| Municípios com polo | **3.837** | 1.404 |
+| Polos da rede ativa (locais distintos) | **41.666** | 3.352 |
+| Vagas presenciais | **378.153** | 23.429 |
+| Vagas **a distância** (atribuídas à UF-sede quando sem endereço) | **781.403** | **0** |
+| Vagas semipresenciais | **3.403** | 33.256 |
+| Capacidade ativa | **1.162.959** | 56.685 |
+| Participação da oferta a distância | **67,2%** | — (encerrada por decreto) |
+| Vagas em cursos encerrados ou em extinção | **1.893** (40 cursos) | 39.580 (24 cursos) |
+| Matrículas | **653.449** | 49.505 |
+| Concluintes | **73.963** | 2.463 |
+| IES distintas no país | **1.324** | 172 |
 | Cursos avaliados | **1.805** (CPC 2022) | 74 (CPC 2023) |
+
+### O decreto que esvaziou a EaD da saúde não alcança este curso
+
+O Decreto 12.456/2025 encerrou a graduação **inteiramente a distância nos cursos da área
+da saúde**. Administração não é um deles, e a medição confirma: **419 cursos a distância
+em atividade**, com 781.403 vagas — dois terços da capacidade.
+
+Isso é o contraste mais forte desta família de observatórios. Na mesma edição do Censo,
+Fisioterapia e Fonoaudiologia ficaram com **zero** capacidade ativa a distância, e a oferta
+encerrada aparece em extinção: 302.594 e 39.580 vagas. Aqui a modalidade segue sendo a
+maior parte do curso. Os dois resultados vêm do mesmo leitor, lendo o mesmo arquivo — o que
+difere é a lei.
+
+O que mudou para todos foi o **sentido da variável**: o dicionário do INEP diz que até 2024
+`TP_MODALIDADE_ENSINO` representa a modalidade de ensino do curso e que a partir de 2025
+representa o *formato de oferta*, com a categoria nova **semipresencial**. A página da
+série diz isso ao leitor, porque comparar as duas edições sem a ressalva atribui ao mundo
+o que é mudança de definição.
 
 ### A manchete é um contraste, não um número
 
-A oferta presencial de Administração chega a **688 municípios — 12,3% do país**. Os polos
-de EaD chegam a **3.085 — 55,4%**. É a mesma formação alcançando dois territórios de
-tamanhos muito diferentes, e a distância entre esses dois números é o assunto deste
-observatório.
+A oferta presencial de Administração chega a **674 municípios — 12,1% do país**. Os polos
+chegam a **3.837 — 68,9%**. É a mesma formação alcançando dois territórios de tamanhos
+muito diferentes, e a distância entre esses dois números é o assunto deste observatório.
 
 Diferente do observatório de Fonoaudiologia, aqui **não há estado sem curso presencial**:
 as 27 unidades da federação têm oferta. A tensão territorial é outra.
+
+### O salto dos polos é de medida, não de oferta
+
+Eram 17.011 registros em 3.085 municípios no Censo 2024; agora são **41.666 locais
+distintos em 3.837 municípios**. A rede não triplicou: em 2025 o polo mora na tabela de
+local de oferta, que lista o endereço de cada local por curso, enquanto o cadastro de 2024
+trazia uma linha agregada por camada. Comparar as duas colunas não é comparação, e está
+dito como tal.
+
+Três coisas tornam esse número o que ele é, e todas foram medidas:
+
+* **780 endereços de curso presencial** vêm marcados como polo na tabela nova. Contá-los
+  como alcance de oferta a distância infla o país, e eles ficam fora.
+* **121 linhas de polo vêm sem UF.** Polo é por definição um endereço: se a fonte não diz
+  onde é, não há o que inferir. São contadas e declaradas em
+  `metadados.sem_localizacao.polos_sem_uf`, nunca atribuídas.
+* **349 linhas vêm sem `CO_LOCAL_OFERTA`.** Essas tinham o pior tratamento possível: o
+  código vazio entrava no conjunto de locais como se fosse um local, então todas as linhas
+  sem código de uma mesma UF colapsavam em **um polo inventado por UF** — vinte e cinco
+  deles. Agora a identidade não é inventada nem colapsada, o município delas (que é
+  conhecido) continua contando no alcance, e a contagem sai em `polos_sem_codigo`.
 
 ### E é uma manchete que precisa de uma ressalva em toda página
 
@@ -79,7 +119,7 @@ buscar `administra` acrescentaria 4.905 registros — 25% a mais, em silêncio.
 
 | Indicador | Fonte | Acesso |
 |---|---|---|
-| Oferta, vagas, matrículas, polos | Censo da Educação Superior 2024 (INEP) | HTTPS, ZIP lido por `Range` |
+| Oferta, vagas, matrículas, polos | Censo da Educação Superior 2025 (INEP) | HTTPS, ZIP lido por `Range` |
 | CPC, IDD, ENADE, perfil docente | **CPC 2022** (INEP), área ADMINISTRAÇÃO | HTTPS |
 | Administradores com vínculo formal | RAIS 2024 (MTE), CBO 2002 família **2521** | FTP `ftp.mtps.gov.br` |
 | Empresas atuantes e pessoal ocupado | CEMPRE 2024 (IBGE), **agregado 9509**, nível N6 | API SIDRA |
@@ -196,8 +236,8 @@ prova: `caption` e `scope` nas tabelas, `alt` nas imagens, e a ordem das folhas 
 
 ```bash
 python etl/pipeline.py --check-only               # só verifica se as fontes mudaram
-python etl/pipeline.py --ano 2024 --tmp D:/_rais  # extrai, calcula, valida, publica
-python etl/pipeline.py --ano 2024 --pular-rais    # sem a RAIS; o IAP fica nulo
+python etl/pipeline.py --ano 2025 --tmp D:/_rais  # extrai, calcula, valida, publica
+python etl/pipeline.py --ano 2025 --pular-rais    # sem a RAIS; o IAP fica nulo
 python etl/pipeline.py --so-riqueza               # só a guarda de riqueza
 python etl/serie.py --anos 2023 2024              # série histórica
 ```

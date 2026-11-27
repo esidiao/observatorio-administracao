@@ -17,7 +17,7 @@
    },
    "municipios_na_fonte": 5570,
    "url": "https://servicodados.ibge.gov.br/api/v3/agregados/9509/periodos/-1/variaveis/367|707?localidades=N6[all]",
-   "extraido_em": "2026-09-10"
+   "extraido_em": "2026-11-26"
   },
   "rais": {
    "fonte": "RAIS — Relação Anual de Informações Sociais (Ministério do Trabalho e Emprego)",
@@ -39,7 +39,7 @@
    "vinculos_varridos": 87747220,
    "administradores_ativos": 345947,
    "municipios_com_administrador": 4081,
-   "extraido_em": "2026-09-10",
+   "extraido_em": "2026-11-26",
    "ano_cempre_pareado": "2024",
    "anos_casam": true,
    "administradores_sem_municipio": 39,
@@ -48,7 +48,7 @@
    ]
   },
   "chave": "código IBGE de município com 6 dígitos, sem verificador",
-  "gerado_em": "2026-09-10"
+  "gerado_em": "2026-11-26"
  },
  "municipios": {
   "110001": {

@@ -8,8 +8,8 @@
     "obra": "Observatório Nacional da Formação em Administração",
     "descricao": "Sítio estático data-driven com indicadores de acesso territorial, qualidade e absorção profissional dos cursos de Administração no Brasil: formulação e cálculo dos índices ICT, E, IAF e IAP e da densidade de administradores por mil ocupados, catálogo de indicadores, textos e desenho editorial."
   },
-  "registrado_em": "2026-09-12T15:43:50+00:00",
-  "git_commit_ancora": "1a08906bcead4288b28100b769fc76533834efd5",
+  "registrado_em": "2026-11-27T00:02:27+00:00",
+  "git_commit_ancora": "1206512739ee28c4da9bffad9e25bb77abd6ea18",
   "algoritmo": "SHA-256 sobre o conteúdo com fim de linha normalizado em LF",
   "fundamento": "Lei 9.610/1998 (direitos autorais) e Lei 9.609/1998 (programa de computador). O resumo combinado é impressão digital única do conjunto; o commit Git ancora a data no histórico versionado.",
   "como_verificar": [
@@ -22,9 +22,9 @@
   ],
   "natureza": "Declaração datada de conteúdo, com anterioridade ancorada no histórico do repositório. Permite comparar uma cópia com o original arquivo a arquivo. Não é registro em cartório nem depósito no INPI, e não substitui nenhum dos dois.",
   "escopo": "Apenas material autoral: código, textos, templates e o desenho dos índices. Não inclui os dados públicos (INEP, DATASUS, IBGE), que pertencem às respectivas fontes, nem bibliotecas de terceiros.",
-  "n_arquivos": 39,
-  "bytes_totais": 462730,
-  "sha256_combinado": "33253c955690140f28e06b3efd92d3feeba247a44d14b117ecb08e6956b84fdf",
+  "n_arquivos": 41,
+  "bytes_totais": 551575,
+  "sha256_combinado": "146c4863abb81e4caaaedacd628ece1e289c5e9534e9f21e444bd3117a0e681a",
   "arquivos": [
     {
       "arquivo": "README.md",
@@ -64,9 +64,9 @@
     },
     {
       "arquivo": "etl/extrair_censo.py",
-      "bytes": 9333,
-      "linhas": 225,
-      "sha256": "f3dc35e7e62f42b77bed3d7c5196b7a3d2a5facf1cb9d78e96c9e6c33dbb1936"
+      "bytes": 32453,
+      "linhas": 716,
+      "sha256": "cad7f39732a28e9fc0efe11f03ca090312b3e83d05e6c59893c9a1b9a0903541"
     },
     {
       "arquivo": "etl/extrair_cpc.py",
@@ -82,21 +82,21 @@
     },
     {
       "arquivo": "etl/ingestao.py",
-      "bytes": 18325,
-      "linhas": 443,
-      "sha256": "3b2878ea5e5db9046592c45e75f963993bc1262e6532dfd1d6a8d1a82f837f55"
+      "bytes": 35730,
+      "linhas": 797,
+      "sha256": "df633b93e7f9a61bff70052919c5c45feda57d67f43c83a75f3457b1b61d9038"
     },
     {
       "arquivo": "etl/pipeline.py",
-      "bytes": 17529,
-      "linhas": 439,
-      "sha256": "76abf94b520b05dba4a48bf6954e03944168d611b78d2ae43f788a31b847f8e5"
+      "bytes": 19024,
+      "linhas": 469,
+      "sha256": "65c3b6355691726f36d786d0522c0f17df397e4d98de892a5c709cfad7a95fdd"
     },
     {
       "arquivo": "etl/rede.py",
-      "bytes": 19896,
-      "linhas": 506,
-      "sha256": "09659c0d10f7c5dc9b494999490e5b60a98717d0074307ff29d35f9c43982abc"
+      "bytes": 22113,
+      "linhas": 558,
+      "sha256": "ef675d21fa6b0a6784f3d990daeaabbea9bd48b3e333f06e195af8f093dfb6cc"
     },
     {
       "arquivo": "etl/registro_autoral.py",
@@ -106,21 +106,21 @@
     },
     {
       "arquivo": "etl/serie.py",
-      "bytes": 10574,
-      "linhas": 265,
-      "sha256": "0d2e63e14205f4ef19efe22de5b90e7135bbe16765a3c2a5ec5e5645625c1708"
+      "bytes": 22845,
+      "linhas": 512,
+      "sha256": "0730ec0ab72ec6cf62c64094d682410da694d868b591c297249daa78cb75823d"
     },
     {
       "arquivo": "site/build.py",
-      "bytes": 26325,
-      "linhas": 623,
-      "sha256": "cc149d056e41fa6b592a09db3c751e5b946032229f5149ba2d7f5d2355e858ab"
+      "bytes": 29418,
+      "linhas": 681,
+      "sha256": "6c75d74570790edd4fd2c433a311e5f6f05348f678ba8243ff073bbd412aa3d3"
     },
     {
       "arquivo": "site/catalogo.py",
-      "bytes": 26525,
-      "linhas": 526,
-      "sha256": "4d5246a587271c439bb3512f5b653822e4e6ea3410af928c2e422494e81bc1f0"
+      "bytes": 31428,
+      "linhas": 612,
+      "sha256": "00e51b45a371cb0c51e56ed1961d96c8c87cdc647c831886a1d0507a29ff95c3"
     },
     {
       "arquivo": "site/estatistica.py",
@@ -202,9 +202,9 @@
     },
     {
       "arquivo": "site/templates/serie.html.j2",
-      "bytes": 6483,
-      "linhas": 196,
-      "sha256": "0802a46a04c44359bfeb33e5220159adf6d08e65d9a4bd113a8147d3d12a5fd6"
+      "bytes": 6928,
+      "linhas": 202,
+      "sha256": "924393cf086e712c2d1438cd3b9a525ddc4c6f1dc84e5d3997d54f1cea2f4eba"
     },
     {
       "arquivo": "site/templates/uf.html.j2",
@@ -226,9 +226,9 @@
     },
     {
       "arquivo": "tests/test_acessibilidade.py",
-      "bytes": 11841,
-      "linhas": 302,
-      "sha256": "38b7b991ec1a4642760623966b319460c947ec400925e682001c481c98d25858"
+      "bytes": 17280,
+      "linhas": 424,
+      "sha256": "1368120398caa3b665bf32d289e383de9ef7f3e35410e855c44e58668a264700"
     },
     {
       "arquivo": "tests/test_catalogo.py",
@@ -238,15 +238,27 @@
     },
     {
       "arquivo": "tests/test_check_fontes.py",
-      "bytes": 8849,
+      "bytes": 8855,
       "linhas": 245,
-      "sha256": "f95514def882094717b98cbb8cb288215d6ee5ab839eef7329e7d91a0437c8cd"
+      "sha256": "49261361ca3a5a117b7f29d7573fe91ebf3099f07c4b4fa76fc69bcf360d192f"
+    },
+    {
+      "arquivo": "tests/test_conteudo_publicado.py",
+      "bytes": 10602,
+      "linhas": 254,
+      "sha256": "bce263da4c50bd508543b07b2b906c9180f0f7b5c520b92ca2ed5033d3bce805"
     },
     {
       "arquivo": "tests/test_links.py",
       "bytes": 7342,
       "linhas": 181,
       "sha256": "37c4f21610aa9485585ff5d22d3dec7575069c8fc848d3ec52472dab049537db"
+    },
+    {
+      "arquivo": "tests/test_sem_vazamento.py",
+      "bytes": 7849,
+      "linhas": 171,
+      "sha256": "06c274fb192f0ffa476e4e521478040a83c1efa597a99e16dda4ec1fa5fc9314"
     },
     {
       "arquivo": "tests/test_validacao.py",

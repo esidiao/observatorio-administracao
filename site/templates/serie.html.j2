@@ -27,6 +27,37 @@
   {% endif %}
 </section>
 
+{% if serie and serie.anos and '2025' in serie.anos %}
+{#
+  Nota de não comparabilidade. O texto é escolhido pelo que a MEDIÇÃO deste
+  curso mostra, não por um ramo genérico: ver o commit que a introduziu.
+#}
+<section class="secao">
+  <h2 class="secao-titulo">O que mudou de definição em 2025</h2>
+  <p class="secao-lede">
+    A edição de 2025 encosta no limite da comparação. O dicionário do INEP diz
+    que até 2024 a variável de modalidade representa a <em>modalidade de
+    ensino</em> do curso e que a partir de 2025 ela representa o <em>formato de
+    oferta</em>, conforme o Decreto 12.456/2025 — que também criou a categoria
+    <strong>semipresencial</strong>, inexistente nas edições anteriores.
+    O decreto encerrou a graduação inteiramente a distância nos cursos da
+    <strong>área da saúde</strong>. Administração não é um deles, e a medição
+    confirma: a oferta a distância continua em atividade e continua sendo a
+    maior parte da capacidade. Por isso a linha de vagas a distância não
+    termina em 2024 — ela segue, medida. O que mudou foi o que a variável
+    <em>nomeia</em>, e isso vale mesmo onde a oferta ficou de pé.
+  </p>
+  <p class="nota">
+    A capacidade de 2025 é a <strong>ativa</strong>: exclui o que a instituição
+    declarou em extinção, que não desaparece — aparece em campo próprio, porque
+    esses cursos continuam com estudante matriculado e, no ano da virada, ainda
+    receberam ingressante. Antes de 2025 a fonte não distinguia situação de
+    curso, então os campos de extinção e de semipresencial são
+    <span class="sem-dados">sem dados</span> naquelas edições, nunca zero.
+  </p>
+</section>
+{% endif %}
+
 {% if serie and serie.anos %}
 
 <section class="secao">

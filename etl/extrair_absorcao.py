@@ -353,20 +353,35 @@ def extrair_rais(ano, tmp):
     nomes, tamanhos = _arquivos_da_edicao(ano)
     if not nomes:
         raise SystemExit(f"[ERRO] nenhum arquivo de vínculos na RAIS {ano}.")
-    maior = max((t for t in tamanhos.values() if t), default=0)
-    # 7,3x foi a razão medida; 9x dá margem para uma região que comprima pior.
-    necessario = maior * 9 + maior
-    livre = _espaco_livre(tmp)
+    # A GUARDA DE ESPAÇO VALE PARA O QUE AINDA SERÁ DESCOMPRIMIDO.
+    #
+    # Ela abortava a execução inteira olhando o maior arquivo da edição, mesmo
+    # quando TODAS as regiões já estavam agregadas em cache e nada ia ser
+    # descomprimido. Numa máquina com 7,5 GB livres isso impedia um `--ano`
+    # novo do Censo de rodar — a RAIS não precisava ser lida, e a mensagem
+    # mandava liberar 11 GB para uma extração que não iria acontecer.
+    #
+    # A alternativa seria pular a guarda com `--pular-rais`, e essa é pior: ela
+    # ZERA o IAP nas 27 UFs. Pular a extração não pode significar apagar o que
+    # já foi extraído.
+    pendentes = [n for n in nomes if not (cache / f"{n}.json").exists()]
     print(f"[RAIS] {len(nomes)} arquivos, "
-          f"{sum(t or 0 for t in tamanhos.values()) / 1e9:.2f} GB comprimidos")
-    print(f"[RAIS] pico estimado em {tmp}: {necessario / 1e9:.1f} GB; "
-          f"livre: {livre / 1e9:.1f} GB")
-    if livre < necessario:
-        raise SystemExit(
-            f"[ERRO] espaço insuficiente em {tmp}. O maior arquivo tem "
-            f"{maior / 1e9:.2f} GB comprimidos e expande cerca de 7,3x. "
-            f"Aponte --tmp para um disco com pelo menos "
-            f"{necessario / 1e9:.0f} GB livres.")
+          f"{sum(t or 0 for t in tamanhos.values()) / 1e9:.2f} GB comprimidos; "
+          f"{len(nomes) - len(pendentes)} já agregados em cache")
+    if pendentes:
+        maior = max((tamanhos.get(n) or 0 for n in pendentes), default=0)
+        # 7,3x foi a razão medida; 9x dá margem para uma região que comprima pior.
+        necessario = maior * 9 + maior
+        livre = _espaco_livre(tmp)
+        print(f"[RAIS] pico estimado em {tmp}: {necessario / 1e9:.1f} GB; "
+              f"livre: {livre / 1e9:.1f} GB")
+        if livre < necessario:
+            raise SystemExit(
+                f"[ERRO] espaço insuficiente em {tmp} para as "
+                f"{len(pendentes)} região(ões) que faltam agregar. O maior "
+                f"arquivo pendente tem {maior / 1e9:.2f} GB comprimidos e "
+                f"expande cerca de 7,3x. Aponte --tmp para um disco com pelo "
+                f"menos {necessario / 1e9:.0f} GB livres.")
 
     total = defaultdict(int)
     codigos = defaultdict(int)
