@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-11-26",
+  "gerado_em": "2026-12-07",
   "fontes": {
     "censo": {
       "presente": true,
@@ -7,27 +7,30 @@
       "url": "https://download.inep.gov.br/microdados/microdados_censo_educacao_superior_2025.zip",
       "ano_censo": 2025,
       "esquema": "normalizado",
-      "esquema_nota": "A partir de 2025 o INEP publica os microdados em tabelas separadas e a coluna TP_DIMENSAO deixou de existir. As camadas presencial/polo/sede viraram bandeiras na tabela de local de oferta, e o perfil do aluno saiu para tabela própria.",
+      "esquema_nota": "A partir de 2025 o INEP publica os microdados em tabelas separadas e a coluna TP_DIMENSAO deixou de existir. O perfil do aluno saiu para tabela própria, que também traz, por curso e local de oferta, os polos que têm aluno.",
       "membro_cursos": "microdados_censo_educacao_superior_2025/dados/ces2025_microdados_tabela_curso.csv",
-      "membro_local_oferta": "microdados_censo_educacao_superior_2025/dados/ces2025_microdados_tabela_local_oferta.csv",
       "membro_aluno": "microdados_censo_educacao_superior_2025/dados/ces2025_microdados_tabela_aluno.csv",
       "membro_ies": "microdados_censo_educacao_superior_2025/dados/ces2025_microdados_tabela_ies.csv",
       "codificacao": "utf-8-sig",
       "rotulo_cine": "Administração",
       "md5_publicado": "34EE4CC0618F22C2F2854B0044B33775 *ces2025_microdados_tabela_ies.csv\r\nB3D7478FEFC6840935F653665667B6ED *ces2025_microdados_tabela_local_oferta.csv\r\n99FAD1478FD4B260C623870620C17424 *ces2025_microdados_tabela_biblioteca.csv\r\n6F35BA15EE7DB7FE2D160F45FC538E5C *ces2025_microdados_tabela_laboratorio.csv\r\n58184357908B88C495BFD9A95F77A795 *ces2025_microdados_tabela_docente.csv\r\n3B40DC27EF483FDC22A786FC0D0A81A2 *ces2025_microdados_tabela_curso.csv\r\n74E3AA0C99693E8AA4D9D855A0184D15 *ces2025_microdados_tabela_aluno.csv",
-      "linhas_cadastro": null,
-      "fatias_reaproveitadas": true,
+      "linhas_cadastro": 46124,
+      "fatias_reaproveitadas": false,
       "linhas_curso": 2082,
-      "linhas_local_oferta": 45791,
       "linhas_aluno_nivel_curso": 2082,
+      "linhas_aluno_nivel_local": 22603,
       "aluno_niveis_na_fatia": {
         "2": 2082
       },
-      "aluno_niveis_na_fonte": null,
+      "aluno_niveis_na_fonte": {
+        "3": 22603,
+        "2": 2082
+      },
       "aluno_nivel_usado": "2",
-      "aluno_nivel_nota": "A tabela de aluno conta a MESMA pessoa em três níveis de agregação (1 IES, 2 curso, 3 local de oferta). Só o nível 2 é lido; somar a tabela inteira triplicaria o país. No nível 3 o INEP suprime contagens de até três por proteção de dado pessoal, então perfil por local de oferta teria buraco nos lugares pequenos.",
+      "polo_nivel_usado": "3",
+      "aluno_nivel_nota": "A tabela de aluno conta a MESMA pessoa em três níveis de agregação (1 IES, 2 curso, 3 local de oferta). O perfil sai do nível 2; somar a tabela inteira triplicaria o país. O nível 3 só é usado para dizer ONDE há polo com aluno: nele o INEP suprime contagens de até três por proteção de dado pessoal, então perfil por local de oferta teria buraco nos lugares pequenos.",
       "ies_cadastradas": 2550,
-      "extraido_em": "2026-11-26",
+      "extraido_em": "2026-12-07",
       "lido_de": "INEP por Range"
     },
     "cpc": {

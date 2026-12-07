@@ -109,10 +109,8 @@ INDICADORES = [
     _i("vagas_ead", "Vagas EaD", "Vagas a distância", "Capacidade",
        "Vagas anuais em cursos a distância, registradas na sede da "
        "mantenedora. Um único curso EaD atende centenas de municípios por meio "
-       "de polos: em Administração são 41.666 locais distintos em 3.837 "
-       "municípios, contra oferta presencial em 674. A comparação com 2024 "
-       "(17.011 registros) não é comparação: em 2025 o polo passou a ser "
-       "listado por endereço na tabela de local de oferta.",
+       "de polos: em Administração são 20.892 registros de polo com aluno em "
+       "3.045 municípios, contra oferta presencial em 674.",
        "vagas/ano", "contextual", "Censo INEP", dec=0, aliases=["vagas ead"]),
 
     # ------------------------------------------- Censo 2025: formato e situação
@@ -155,11 +153,9 @@ INDICADORES = [
 
     _i("polos_em_extincao", "Polos em extinção",
        "Polos de apoio de cursos em extinção", "Território",
-       "Locais de apoio presencial que atendem cursos declarados em extinção. "
-       "São a rede que a regulação está desmontando, e continuam recebendo "
-       "estudante enquanto as turmas existentes não se formam. Contados por "
-       "local distinto, não por linha: a fonte tem uma linha por local e "
-       "curso, e um polo que atende três cursos apareceria três vezes.",
+       "Registros de polo com aluno em cursos declarados em extinção: a rede "
+       "que está sendo desmontada e ainda atende quem está matriculado. A "
+       "unidade é a do polo ativo, uma linha por curso e local de oferta.",
        "polos", "contextual", "Censo INEP", dec=0),
 
     _i("polos_em_extincao_municipios", "Munic. com polo em extinção",
@@ -238,7 +234,8 @@ INDICADORES = [
 
     _i("n_ies", "IES", "Instituições de ensino superior", "Capacidade",
        "Instituições distintas que ofertam o curso no estado, somando "
-       "presencial e EaD.",
+       "presencial, semipresencial e EaD. A partir de 2025, só as que têm "
+       "curso em atividade.",
        "instituições", "contextual", "Censo INEP", dec=0,
        aliases=["instituições"]),
 
@@ -299,13 +296,16 @@ INDICADORES = [
 
     _i("ead_polos_registros", "Polos EaD", "Polos EaD (registros)",
        "Território",
-       "Registros de polo de apoio presencial de cursos EaD no estado. Um "
-       "município pode ter mais de um polo.",
+       "Polos de cursos a distância ou semipresenciais que têm aluno, um "
+       "registro por curso e local de oferta; um município pode ter vários. "
+       "Local apenas declarado pela instituição, sem estudante, não conta. A "
+       "partir de 2025, só cursos em atividade.",
        "registros", "contextual", "Censo INEP", dec=0, aliases=["polos"]),
 
     _i("ead_polos_municipios", "Municípios com polo",
        "Municípios com polo EaD", "Território",
-       "Municípios distintos que abrigam ao menos um polo EaD.",
+       "Municípios distintos com ao menos um polo com aluno, de curso a "
+       "distância ou semipresencial em atividade.",
        "municípios", "contextual", "Censo INEP", dec=0),
 
     _i("municipios_so_ead", "Municípios só EaD",
@@ -435,9 +435,11 @@ INDICADORES = [
        "Alunos matriculados em cursos presenciais.",
        "alunos", "contextual", "Censo INEP", dec=0),
 
-    _i("matriculas_ead", "Matrículas EaD", "Matrículas em polos EaD", "Fluxo",
-       "Alunos matriculados registrados em polos EaD do estado. As linhas de "
-       "polo carregam as matrículas; as vagas ficam na linha de sede.",
+    _i("matriculas_ead", "Matrículas EaD", "Matrículas em cursos a distância",
+       "Fluxo",
+       "Alunos matriculados em cursos a distância. Na edição de 2025 são "
+       "contados na UF do curso (ou, sem local próprio, na da mantenedora), "
+       "não na UF do polo onde o aluno está.",
        "alunos", "contextual", "Censo INEP", dec=0),
 
     _i("ingressos", "Ingressos", "Ingressantes no ano", "Fluxo",
@@ -505,9 +507,9 @@ INDICADORES = [
        "cursos", "contextual", "Censo INEP", dec=0),
 
     _i("polos_ead", "Polos EaD", "Polos de EaD no município", "Território",
-       "Polos de apoio presencial de cursos a distância registrados no "
-       "município. É por eles que a EaD alcança território sem curso "
-       "presencial.",
+       "Polos com aluno, de cursos a distância ou semipresenciais em "
+       "atividade, um registro por curso e local de oferta. É por eles que a "
+       "EaD alcança território sem curso presencial.",
        "registros", "contextual", "Censo INEP", dec=0),
 
     _i("pct_reserva_vaga", "% Reserva de vagas",

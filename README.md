@@ -15,8 +15,8 @@ Compartilham o método e o design system; não compartilham código, dados nem d
 | Cursos no Censo, rótulo CINE exato | **2.082** | 209 |
 | UFs com oferta presencial | **27** de 27 | 26 |
 | Municípios com oferta presencial ou semipresencial | **674** | 119 |
-| Municípios com polo | **3.837** | 1.404 |
-| Polos da rede ativa (locais distintos) | **41.666** | 3.352 |
+| Municípios com polo que tem aluno | **3.045** | — |
+| Polos com aluno (curso × local de oferta) | **20.892** | — |
 | Vagas presenciais | **378.153** | 23.429 |
 | Vagas **a distância** (atribuídas à UF-sede quando sem endereço) | **781.403** | **0** |
 | Vagas semipresenciais | **3.403** | 33.256 |
@@ -25,7 +25,7 @@ Compartilham o método e o design system; não compartilham código, dados nem d
 | Vagas em cursos encerrados ou em extinção | **1.893** (40 cursos) | 39.580 (24 cursos) |
 | Matrículas | **653.449** | 49.505 |
 | Concluintes | **73.963** | 2.463 |
-| IES distintas no país | **1.324** | 172 |
+| IES distintas com curso em atividade | **1.307** | — |
 | Cursos avaliados | **1.805** (CPC 2022) | 74 (CPC 2023) |
 
 ### O decreto que esvaziou a EaD da saúde não alcança este curso
@@ -49,32 +49,30 @@ o que é mudança de definição.
 ### A manchete é um contraste, não um número
 
 A oferta presencial de Administração chega a **674 municípios — 12,1% do país**. Os polos
-chegam a **3.837 — 68,9%**. É a mesma formação alcançando dois territórios de tamanhos
+chegam a **3.045 — 54,7%**. É a mesma formação alcançando dois territórios de tamanhos
 muito diferentes, e a distância entre esses dois números é o assunto deste observatório.
 
 Diferente do observatório de Fonoaudiologia, aqui **não há estado sem curso presencial**:
 as 27 unidades da federação têm oferta. A tensão territorial é outra.
 
-### O salto dos polos é de medida, não de oferta
+### Polo é o que tem aluno
 
-Eram 17.011 registros em 3.085 municípios no Censo 2024; agora são **41.666 locais
-distintos em 3.837 municípios**. A rede não triplicou: em 2025 o polo mora na tabela de
-local de oferta, que lista o endereço de cada local por curso, enquanto o cadastro de 2024
-trazia uma linha agregada por camada. Comparar as duas colunas não é comparação, e está
-dito como tal.
+Um polo conta quando há estudante nele: a fonte é o nível de local de oferta da
+`tabela_aluno` (uma linha por curso e local), a mesma unidade da camada de polo que o
+cadastro trazia até 2024. São **20.892 registros em 3.045 municípios**, contra 17.011 em
+3.085 no Censo 2024.
 
-Três coisas tornam esse número o que ele é, e todas foram medidas:
+A `tabela_local_oferta` não é usada. Ela lista o local que a instituição **declarou**, com
+ou sem estudante: contá-la dava 3.837 municípios — 792 deles sem nenhum aluno — e um salto
+que parecia expansão da rede.
 
-* **780 endereços de curso presencial** vêm marcados como polo na tabela nova. Contá-los
-  como alcance de oferta a distância infla o país, e eles ficam fora.
-* **121 linhas de polo vêm sem UF.** Polo é por definição um endereço: se a fonte não diz
-  onde é, não há o que inferir. São contadas e declaradas em
-  `metadados.sem_localizacao.polos_sem_uf`, nunca atribuídas.
-* **349 linhas vêm sem `CO_LOCAL_OFERTA`.** Essas tinham o pior tratamento possível: o
-  código vazio entrava no conjunto de locais como se fosse um local, então todas as linhas
-  sem código de uma mesma UF colapsavam em **um polo inventado por UF** — vinte e cinco
-  deles. Agora a identidade não é inventada nem colapsada, o município delas (que é
-  conhecido) continua contando no alcance, e a contagem sai em `polos_sem_codigo`.
+* Entram os polos de cursos a distância e semipresenciais **em atividade**; os de curso em
+  extinção (10 registros) saem em campo próprio, e o curso presencial fica fora.
+* Linha com zero matrícula conta: ela existe porque há registro de aluno ali (trancado ou
+  desvinculado), como já acontecia até 2024. São 2.584 das 20.892.
+* **47 registros vêm sem UF** (polos no exterior, em geral). São declarados em
+  `metadados.sem_localizacao.polos_sem_uf`, nunca atribuídos.
+* A mesma regra de atividade vale para as instituições: **1.307** têm curso em atividade.
 
 ### E é uma manchete que precisa de uma ressalva em toda página
 

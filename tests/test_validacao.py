@@ -66,26 +66,19 @@ CURSOS_EAD_ATIVOS = 419
 VAGAS_EM_EXTINCAO = 1893
 CURSOS_EM_EXTINCAO = 40
 
-# Polos contados por LOCAL distinto, e separados pela situação do curso que
-# atendem. Polo de curso presencial não entra em nenhum dos dois: a fonte marca
-# 780 endereços de curso presencial como polo.
-#
-# A comparação com 2024 (17.011 registros em 3.085 municípios) NÃO é
-# comparação: em 2025 o polo mora na tabela de local de oferta, que lista o
-# endereço de cada local por curso, enquanto o cadastro de 2024 trazia uma
-# linha agregada por camada.
-POLOS_REGISTROS = 41666
-POLOS_MUNICIPIOS = 3837
-POLOS_EM_EXTINCAO = 49
-POLOS_EM_EXTINCAO_MUNICIPIOS = 42
-# Polo que a fonte não localiza, e polo que a fonte não identifica. Os dois
-# contados e declarados, nenhum atribuído nem colapsado.
-POLOS_SEM_UF_ATIVOS = 120
-POLOS_SEM_UF_EM_EXTINCAO = 1
-POLOS_SEM_CODIGO_ATIVOS = 346
-POLOS_SEM_CODIGO_EM_EXTINCAO = 3
+# Polo é o que TEM ALUNO: linha de nível 3 da tabela de aluno (curso x local de
+# oferta), de curso não presencial, separada pela situação do curso. É a mesma
+# unidade da camada de polo até 2024 (17.011 registros em 3.085 municípios).
+# A tabela de local de oferta, que lista o local DECLARADO, dava 3.837.
+POLOS_REGISTROS = 20892
+POLOS_MUNICIPIOS = 3045
+POLOS_EM_EXTINCAO = 10
+POLOS_EM_EXTINCAO_MUNICIPIOS = 7
+# Polo que a fonte não localiza: contado e declarado, nunca atribuído.
+POLOS_SEM_UF_ATIVOS = 47
+POLOS_SEM_UF_EM_EXTINCAO = 0
 
-MUNICIPIOS_COM_OFERTA_OU_POLO = 3842
+MUNICIPIOS_COM_OFERTA_OU_POLO = 3054
 MATRICULAS = 653449
 CONCLUINTES = 73963
 INGRESSOS = 344653
@@ -96,7 +89,7 @@ INGRESSOS = 344653
 ATRIBUIDAS_PELA_SEDE_LINHAS = 37
 ATRIBUIDAS_PELA_SEDE_VAGAS = 209627
 
-IES_DISTINTAS = 1324              # no país, não a soma das contagens por UF
+IES_DISTINTAS = 1307              # com curso em atividade; distintas no país
 
 CURSOS_AVALIADOS = 1805
 UFS_AVALIADAS = 27
@@ -203,7 +196,7 @@ def test_contraste_entre_presencial_e_polo():
     """
     A manchete do observatório é a distância entre os dois alcances.
 
-    688 municípios com curso presencial contra 3.085 com polo. Se algum dia os
+    674 municípios com curso presencial contra 3.045 com polo. Se algum dia os
     dois números convergirem, ou o país mudou ou o pipeline parou de separar as
     camadas — e nos dois casos alguém precisa olhar antes de publicar.
     """
@@ -345,18 +338,10 @@ def test_participacao_da_ead():
 
 def test_polos_ead():
     """
-    Três populações de polo, e duas formas de a fonte não dizer o que é um polo.
+    Polo é o que tem aluno, de curso não presencial, separado pela situação.
 
-    A bandeira de polo marca, na mesma tabela, a rede de curso em extinção, a
-    de curso ativo não presencial e 780 endereços de curso PRESENCIAL. Somar as
-    três publica um alcance que não corresponde a rede nenhuma.
-
-    E há duas ausências, contadas e declaradas em vez de absorvidas: 121 linhas
-    de polo vêm sem UF — e polo é por definição um endereço, então não há o que
-    inferir — e 349 vêm sem `CO_LOCAL_OFERTA`. Essas últimas tinham o pior
-    tratamento possível: o código vazio entrava no conjunto de locais como se
-    fosse um local, e todas as linhas sem código de uma mesma UF colapsavam em
-    UM polo inventado. O município delas, que é conhecido, continua contando.
+    Contar o local apenas declarado (a tabela de local de oferta) dava 41.666
+    polos em 3.837 municípios; 792 desses municípios não tinham nenhum aluno.
     """
     ufs = _ler("nacional.json")["ufs"]
     assert _soma(ufs, "ead_polos_registros") == POLOS_REGISTROS, (
@@ -369,15 +354,31 @@ def test_polos_ead():
 
     sl = _ler("bruto.json")["metadados"].get("sem_localizacao") or {}
     sem_uf = sl.get("polos_sem_uf") or {}
-    sem_codigo = sl.get("polos_sem_codigo") or {}
     assert sem_uf.get("ativos") == POLOS_SEM_UF_ATIVOS, (
         f"polos ativos sem UF: esperado {POLOS_SEM_UF_ATIVOS}, veio "
         f"{sem_uf.get('ativos')}")
     assert sem_uf.get("em_extincao") == POLOS_SEM_UF_EM_EXTINCAO
-    assert sem_codigo.get("ativos") == POLOS_SEM_CODIGO_ATIVOS, (
-        f"linhas de polo ativo sem código de local: esperado "
-        f"{POLOS_SEM_CODIGO_ATIVOS}, veio {sem_codigo.get('ativos')}")
-    assert sem_codigo.get("em_extincao") == POLOS_SEM_CODIGO_EM_EXTINCAO
+
+
+def test_polo_da_pagina_municipal_e_da_serie_e_o_mesmo():
+    """
+    Estado, município e série contam polo pela mesma unidade.
+
+    Antes o estado contava locais distintos e o município contava linhas: os
+    dois totais publicados com o mesmo nome não fechavam, e nada acusava.
+    """
+    ufs = _ler("nacional.json")["ufs"]
+    ano = str(CENSO)
+    serie = _ler("serie.json")["ufs"]
+    for sigla, d in ufs.items():
+        lista = _ler(f"municipios/{sigla}.json")["municipios"]
+        assert sum(m["polos_ead"] for m in lista) == d["ead_polos_registros"], sigla
+        assert sum(1 for m in lista if m["polos_ead"]) == d["ead_polos_municipios"], sigla
+        for campo in ("ead_polos_registros", "ead_polos_municipios", "n_ies",
+                      "municipios_oferta"):
+            assert (serie[sigla][ano][campo] or 0) == d[campo], (
+                f"{sigla}.{campo}: série {serie[sigla][ano][campo]}, "
+                f"página {d[campo]}")
 
 
 def test_fluxo():

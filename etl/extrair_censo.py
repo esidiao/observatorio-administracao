@@ -42,6 +42,7 @@ seguinte, e o erro só aparece muito depois, num gráfico de série histórica.
 import argparse
 import csv
 import json
+import os
 import re
 import unicodedata
 from datetime import date
@@ -340,12 +341,17 @@ def _niveis_da_fatia(caminho):
 
 
 def _fatiar(z, alvo, destino, rotulo, encoding, extra=None,
-            rotulo_coluna="NO_CINE_ROTULO", extra_coluna=None):
+            rotulo_coluna="NO_CINE_ROTULO", extra_coluna=None, desvio=None):
     """
     Copia para `destino` só as linhas do rótulo pedido, lendo em fluxo.
 
     `extra` é um filtro adicional que recebe o VALOR de `extra_coluna` naquela
     linha (não a linha inteira). Devolve (lidas, escritas, descartadas_pelo_extra).
+
+    `desvio` é um par (caminho, valor): a linha do rótulo barrada pelo `extra`
+    cujo `extra_coluna` vale `valor` vai para esse segundo arquivo, na mesma
+    passada. Existe para a tabela de aluno, de onde saem duas fatias — o nível
+    de curso (perfil) e o de local de oferta (polos) — sem ler 835 MB duas vezes.
 
     POR QUE NÃO `DictReader`
     ------------------------
@@ -373,6 +379,8 @@ def _fatiar(z, alvo, destino, rotulo, encoding, extra=None,
     # O recorte sairia truncado sem nada acusar — e truncado, em estatistica,
     # e pior que ausente: continua plausivel.
     parcial = destino.with_suffix(destino.suffix + ".parcial")
+    if desvio:
+        parcial_desvio = desvio[0].with_suffix(desvio[0].suffix + ".parcial")
     with z.membro_arquivo(alvo, encoding=encoding) as f:
         leitor = csv.reader(f, delimiter=";")
         campos = next(leitor, None)
@@ -389,9 +397,13 @@ def _fatiar(z, alvo, destino, rotulo, encoding, extra=None,
                 "dizer por qual coluna, senão a linha inteira voltaria a ser "
                 "montada só para isso")
         largura = len(campos)
-        with open(parcial, "w", encoding="utf-8", newline="") as saida:
+        with open(parcial, "w", encoding="utf-8", newline="") as saida, \
+                open(parcial_desvio if desvio else os.devnull, "w",
+                     encoding="utf-8", newline="") as saida_desvio:
             escritor = csv.writer(saida, delimiter=";")
             escritor.writerow(campos)
+            escritor_desvio = csv.writer(saida_desvio, delimiter=";")
+            escritor_desvio.writerow(campos)
             for linha in leitor:
                 lidas += 1
                 if lidas % 2_000_000 == 0:
@@ -411,10 +423,14 @@ def _fatiar(z, alvo, destino, rotulo, encoding, extra=None,
                     continue
                 if extra is not None and not extra(linha[i_extra]):
                     barradas += 1
+                    if desvio and linha[i_extra].strip() == desvio[1]:
+                        escritor_desvio.writerow(linha)
                     continue
                 escritor.writerow(linha)
                 escritas += 1
     parcial.replace(destino)
+    if desvio:
+        parcial_desvio.replace(desvio[0])
     return lidas, escritas, barradas
 
 
@@ -435,12 +451,14 @@ def _extrair_normalizado(z, url, ano, rotulo, alvo_curso, alvo_ies,
       · `tabela_curso` tem uma linha por curso, com a localização do LOCAL DE
         OFERTA (colunas `*_LO`), o formato de oferta e as quantidades totais.
         Não tem mais `TP_DIMENSAO`: a camada virou atributo de outra tabela.
-      · `tabela_local_oferta` tem uma linha por (local x curso), com as
-        bandeiras `IN_SEDE`, `IN_LOCAL_OFERTA_POLO` e afins. É de lá que sai
-        o alcance territorial da EaD, que antes era a camada 2.
       · `tabela_aluno` tem o perfil (sexo, raça, turno, financiamento, apoio,
-        reserva), que saiu da tabela de cursos. Aqui se lê só o nível de
-        curso, pelo motivo explicado em NIVEL_CURSO.
+        reserva), que saiu da tabela de cursos, no nível de curso; e, no nível
+        de local de oferta (curso x local), os POLOS que têm aluno — o
+        equivalente à antiga camada 2.
+      · `tabela_local_oferta` NÃO é lida. Ela lista o local DECLARADO pela
+        instituição, com ou sem estudante: em 2025 eram 43.023 linhas de polo
+        ativo contra pouco menos da metade com aluno, e o alcance publicado
+        sobre ela não era comparável com nenhuma edição anterior.
     """
     enc_curso = codificacao_do_membro(z, alvo_curso)
     destino = DADOS / f"curso_{slug(rotulo)}_{ano}.csv"
@@ -480,26 +498,11 @@ def _extrair_normalizado(z, url, ano, rotulo, alvo_curso, alvo_ies,
             "codificação: UTF-8 lido como latin-1 estraga todo rótulo "
             "acentuado e produz exatamente este sintoma.")
 
-    # Local de oferta: é a tabela maior do pacote (1,6 GB em 2025).
-    alvo_local = z.localizar("tabela_local_oferta", ".csv")
-    destino_local = DADOS / f"local_oferta_{slug(rotulo)}_{ano}.csv"
-    escritas_lo = _cache_vale(destino_local, prov_anterior,
-                              "linhas_local_oferta", rebaixar)
-    if escritas_lo is not None:
-        print(f"[CENSO] {destino_local.name} já em disco e declarado completo "
-              f"({escritas_lo} linhas) — pulando a tabela de 1,6 GB.")
-    else:
-        print(f"[CENSO] local de oferta: {alvo_local.split('/')[-1]} "
-              f"({z.indice()[alvo_local]['usz'] / 1048576:.0f} MB, leitura em fluxo)")
-        _lidas_lo, escritas_lo, _ = _fatiar(
-            z, alvo_local, destino_local, rotulo,
-            codificacao_do_membro(z, alvo_local))
-        print(f"[CENSO] {_lidas_lo} locais no país, {escritas_lo} do recorte "
-              f"-> {destino_local.name}")
-
-    # Aluno: só o nível de curso, para não contar a mesma pessoa três vezes.
+    # Aluno, em duas fatias: nível de curso (perfil, para não contar a mesma
+    # pessoa três vezes) e nível de local de oferta (polos com aluno).
     alvo_aluno = z.localizar("tabela_aluno", ".csv")
     destino_aluno = DADOS / f"aluno_{slug(rotulo)}_{ano}.csv"
+    destino_polo = DADOS / f"polo_{slug(rotulo)}_{ano}.csv"
     niveis = {}
 
     def so_nivel_curso(valor):
@@ -510,7 +513,9 @@ def _extrair_normalizado(z, url, ano, rotulo, alvo_curso, alvo_ies,
     niveis_na_fonte = None
     escritas_al = _cache_vale(destino_aluno, prov_anterior,
                               "linhas_aluno_nivel_curso", rebaixar)
-    if escritas_al is not None:
+    escritas_polo = _cache_vale(destino_polo, prov_anterior,
+                                "linhas_aluno_nivel_local", rebaixar)
+    if escritas_al is not None and escritas_polo is not None:
         niveis = _niveis_da_fatia(destino_aluno)
         print(f"[CENSO] {destino_aluno.name} já em disco e declarado completo "
               f"({escritas_al} linhas) — pulando a tabela de 796 MB.")
@@ -520,12 +525,15 @@ def _extrair_normalizado(z, url, ano, rotulo, alvo_curso, alvo_ies,
         lidas_al, escritas_al, barradas_al = _fatiar(
             z, alvo_aluno, destino_aluno, rotulo,
             codificacao_do_membro(z, alvo_aluno), extra=so_nivel_curso,
-            extra_coluna="TP_NIVEL_AGREGACAO")
+            extra_coluna="TP_NIVEL_AGREGACAO",
+            desvio=(destino_polo, NIVEL_LOCAL))
+        escritas_polo = _linhas(destino_polo)
         niveis_na_fonte = dict(niveis)
         niveis = _niveis_da_fatia(destino_aluno)
-        print(f"[CENSO] {lidas_al} linhas de aluno, {escritas_al} do recorte no "
-              f"nível de curso ({barradas_al} descartadas por serem repetição "
-              f"em outro nível) -> {destino_aluno.name}")
+        print(f"[CENSO] {lidas_al} linhas de aluno; do recorte, {escritas_al} no "
+              f"nível de curso -> {destino_aluno.name} e {escritas_polo} no nível "
+              f"de local de oferta -> {destino_polo.name} "
+              f"({barradas_al - escritas_polo} de outros níveis)")
     print(f"[CENSO] níveis na fatia: {niveis} | na fonte: "
           f"{niveis_na_fonte if niveis_na_fonte else 'não remedido (cache)'}")
 
@@ -552,11 +560,10 @@ def _extrair_normalizado(z, url, ano, rotulo, alvo_curso, alvo_ies,
         "esquema": "normalizado",
         "esquema_nota": (
             "A partir de 2025 o INEP publica os microdados em tabelas "
-            "separadas e a coluna TP_DIMENSAO deixou de existir. As camadas "
-            "presencial/polo/sede viraram bandeiras na tabela de local de "
-            "oferta, e o perfil do aluno saiu para tabela própria."),
+            "separadas e a coluna TP_DIMENSAO deixou de existir. O perfil do "
+            "aluno saiu para tabela própria, que também traz, por curso e "
+            "local de oferta, os polos que têm aluno."),
         "membro_cursos": alvo_curso,
-        "membro_local_oferta": alvo_local,
         "membro_aluno": alvo_aluno,
         "membro_ies": alvo_ies,
         "codificacao": enc_curso,
@@ -568,8 +575,8 @@ def _extrair_normalizado(z, url, ano, rotulo, alvo_curso, alvo_ies,
         "linhas_cadastro": lidas,
         "fatias_reaproveitadas": lidas is None,
         "linhas_curso": escritas,
-        "linhas_local_oferta": escritas_lo,
         "linhas_aluno_nivel_curso": escritas_al,
+        "linhas_aluno_nivel_local": escritas_polo,
         # DOIS campos, porque sao duas perguntas diferentes:
         #   na_fatia  o que ficou gravado aqui — tem de ser so o nivel 2;
         #   na_fonte  o que a tabela do INEP trazia — so e conhecido quando a
@@ -579,13 +586,14 @@ def _extrair_normalizado(z, url, ano, rotulo, alvo_curso, alvo_ies,
         "aluno_niveis_na_fatia": niveis,
         "aluno_niveis_na_fonte": niveis_na_fonte,
         "aluno_nivel_usado": NIVEL_CURSO,
+        "polo_nivel_usado": NIVEL_LOCAL,
         "aluno_nivel_nota": (
             "A tabela de aluno conta a MESMA pessoa em três níveis de "
-            "agregação (1 IES, 2 curso, 3 local de oferta). Só o nível 2 é "
-            "lido; somar a tabela inteira triplicaria o país. No nível 3 o "
-            "INEP suprime contagens de até três por proteção de dado pessoal, "
-            "então perfil por local de oferta teria buraco nos lugares "
-            "pequenos."),
+            "agregação (1 IES, 2 curso, 3 local de oferta). O perfil sai do "
+            "nível 2; somar a tabela inteira triplicaria o país. O nível 3 só "
+            "é usado para dizer ONDE há polo com aluno: nele o INEP suprime "
+            "contagens de até três por proteção de dado pessoal, então perfil "
+            "por local de oferta teria buraco nos lugares pequenos."),
         "ies_cadastradas": n_ies,
         "extraido_em": date.today().isoformat(),
         **(origem or {"lido_de": "INEP por Range"}),
