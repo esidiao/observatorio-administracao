@@ -23,8 +23,8 @@ Compartilham o método e o design system; não compartilham código, dados nem d
 | Capacidade ativa | **1.162.959** | 56.685 |
 | Participação da oferta a distância | **67,2%** | — (encerrada por decreto) |
 | Vagas em cursos encerrados ou em extinção | **1.893** (40 cursos) | 39.580 (24 cursos) |
-| Matrículas | **653.449** | 49.505 |
-| Concluintes | **73.963** | 2.463 |
+| Matrículas | **653.282** | 49.505 |
+| Concluintes | **73.940** | 2.463 |
 | IES distintas com curso em atividade | **1.307** | — |
 | Cursos avaliados | **1.805** (CPC 2022) | 74 (CPC 2023) |
 
@@ -73,6 +73,21 @@ que parecia expansão da rede.
 * **47 registros vêm sem UF** (polos no exterior, em geral). São declarados em
   `metadados.sem_localizacao.polos_sem_uf`, nunca atribuídos.
 * A mesma regra de atividade vale para as instituições: **1.307** têm curso em atividade.
+
+### Vaga é do curso, estudante é do polo
+
+Matrículas, ingressantes e concluintes saem do mesmo nível de local de oferta e contam
+**onde o aluno está**, como a camada de polo fazia até 2024. A soma dos locais é conferida
+curso a curso contra o total declarado; divergência aborta a geração. Só as **vagas** (e
+cursos e instituições) ficam no local do curso ou, sem endereço próprio, na sede da
+mantenedora. Os 167 matriculados e 23 concluintes em polos sem UF (exterior) não entram em
+estado nenhum nem no total do país.
+
+**O perfil por estado é o do presencial.** Por polo, o INEP suprime ("-") as contagens de
+até três pessoas em sexo, cor ou raça, financiamento, apoio social e reserva de vagas.
+Somar só o divulgado não é opção: no país, onde o valor exato é conhecido, daria 36,5% de
+reserva de vagas contra 4,5% reais. Esses recortes descrevem os matriculados presenciais,
+que a fonte informa sem supressão. Turno, rede e taxa de conclusão cobrem todos.
 
 ### E é uma manchete que precisa de uma ressalva em toda página
 

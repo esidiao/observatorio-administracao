@@ -28,7 +28,7 @@
       },
       "aluno_nivel_usado": "2",
       "polo_nivel_usado": "3",
-      "aluno_nivel_nota": "A tabela de aluno conta a MESMA pessoa em três níveis de agregação (1 IES, 2 curso, 3 local de oferta). O perfil sai do nível 2; somar a tabela inteira triplicaria o país. O nível 3 só é usado para dizer ONDE há polo com aluno: nele o INEP suprime contagens de até três por proteção de dado pessoal, então perfil por local de oferta teria buraco nos lugares pequenos.",
+      "aluno_nivel_nota": "A tabela de aluno conta a MESMA pessoa em três níveis de agregação (1 IES, 2 curso, 3 local de oferta). Somar a tabela inteira triplicaria o país. O nível 3 diz ONDE: polos com aluno e matrículas, ingressantes e concluintes por local de oferta, que somam o total de cada curso. Nele o INEP suprime os recortes de perfil de até três pessoas, então o perfil sai do nível 2 e, por estado, descreve só os cursos presenciais.",
       "ies_cadastradas": 2550,
       "extraido_em": "2026-12-07",
       "lido_de": "INEP por Range"
@@ -110,6 +110,8 @@
   },
   "limitacoes_conhecidas": [
     "Dois terços da capacidade nacional são de cursos a distância, e as vagas de EaD estão registradas na UF-SEDE DA MANTENEDORA, não onde o aluno estuda. Todo número de vagas que inclui EaD descreve onde a vaga foi OFERTADA, não onde ela é ocupada.",
+    "Matrículas, ingressantes e concluintes contam onde o aluno está: no endereço do curso presencial ou no polo de apoio. O que a fonte não localiza (polos no exterior) não entra em nenhum estado nem no total do país: 167 matrículas e 23 concluintes nesta edição.",
+    "Os percentuais de sexo, cor ou raça, financiamento, apoio social e reserva de vagas descrevem só os matriculados em cursos presenciais: por local de oferta o INEP suprime as contagens de até três pessoas, e suprimido não é zero.",
     "Administração pública é rótulo CINE separado (3.530 registros no Censo 2024) e área de avaliação separada no CPC 2022 (65 cursos). Está FORA deste recorte, por decisão de escopo declarada — não por ausência de dado.",
     "A avaliação de Administração é do ciclo CPC 2022, não 2023: 2023 é o ciclo da saúde e das engenharias. Comparar estes conceitos com os de um curso avaliado em 2023 é comparar edições diferentes do mesmo instrumento.",
     "81 dos 1.805 cursos avaliados não têm CPC contínuo. Ficam sem conceito, não com conceito zero.",

@@ -38,6 +38,29 @@ TOTAL (presencial + EaD atribuída). Calculá-los só sobre o presencial esconde
 exatamente os grandes grupos que concentram o mercado. No observatório de
 Farmácia a diferença em SP foi de 0,06 para 0,36; no de Fonoaudiologia, de
 0,07 para 0,18. Aqui, com 67% da capacidade em EaD, a diferença é maior ainda.
+
+DE 2025 EM DIANTE: VAGA É DO CURSO, PESSOA É DO LOCAL DE OFERTA
+----------------------------------------------------------------
+As camadas viraram tabelas, e a regra continua a mesma (`agregar_normalizado`):
+
+  vagas, cursos, instituições   `tabela_curso`: local do curso ou, sem endereço
+                                próprio, UF-sede da mantenedora
+  matrículas, ingressantes,     `tabela_aluno` nível 3 (curso x local de
+  concluintes, polos            oferta): onde o aluno está, o polo na EaD
+
+Somar as pessoas pela tabela de curso põe a EaD inteira na sede: o DF saía com
+243.016 matrículas a distância, quando os polos do DF têm 5.768.
+
+O PERFIL POR ESTADO É O DOS CURSOS PRESENCIAIS
+-----------------------------------------------
+No nível 3 o INEP suprime ("-") os recortes de sexo, cor, financiamento, apoio
+social e reserva quando há até três pessoas. Suprimido não é zero, e somar só o
+divulgado também não serve: no país, onde o número exato é conhecido, daria
+36,5% de reserva de vagas contra 4,5% reais. Então `pct_mulheres`, `pct_ppi`,
+`pct_cor_nao_declarada`, `pct_financiamento`, `pct_apoio_social` e
+`pct_reserva_vaga` descrevem os matriculados em curso presencial, que a fonte
+informa sem supressão no nível de curso e que estão na UF do curso. Turno, rede
+e taxa de conclusão não têm supressão e cobrem todas as matrículas.
 """
 import argparse
 import csv
@@ -46,6 +69,7 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
+from extrair_censo import contagem
 from rede import ler_json
 
 REPO = Path(__file__).parent.parent
@@ -317,14 +341,14 @@ def _perfil_por_curso(alunos):
     for l in alunos:
         alvo = por_curso[(l.get("CO_CURSO") or "").strip()]
         for destino, coluna in (
-                ("_mat_fem", "QT_MAT_FEM"), ("_mat_noturno", "QT_MAT_NOTURNO"),
+                ("_mat_fem", "QT_MAT_FEM"),
                 ("_mat_preta", "QT_MAT_PRETA"), ("_mat_parda", "QT_MAT_PARDA"),
                 ("_mat_indigena", "QT_MAT_INDIGENA"),
                 ("_mat_cornd", "QT_MAT_CORND"),
                 ("_mat_financ", "QT_MAT_FINANC"),
                 ("_mat_apoio", "QT_MAT_APOIO_SOCIAL"),
                 ("_mat_reserva", "QT_MAT_RESERVA_VAGA")):
-            alvo[destino] += inteiro(l.get(coluna))
+            alvo[destino] += contagem(l.get(coluna), coluna)
     return por_curso
 
 
@@ -341,10 +365,10 @@ def agregar_normalizado(cursos, polos, alunos, ies, mun_por_uf,
     sem_localizacao = {"linhas": 0, "matriculas": 0, "concluintes": 0,
                        "ingressos": 0, "vagas": 0, "formatos": {}}
     perfil = _perfil_por_curso(alunos)
-    uf_do_curso = {}
     # Quanto da capacidade foi colocado numa UF pela sede da mantenedora, e
     # nao pelo local de oferta. Publicado: e uma atribuicao, nao uma medida.
-    por_ies = {"linhas": 0, "vagas": 0, "matriculas": 0}
+    por_ies = {"linhas": 0, "vagas": 0}
+    curso_por_codigo = {}
 
     for linha in cursos:
         formato = (linha.get("TP_MODALIDADE_ENSINO") or "").strip()
@@ -355,9 +379,10 @@ def agregar_normalizado(cursos, polos, alunos, ies, mun_por_uf,
         cod_curso = (linha.get("CO_CURSO") or "").strip()
 
         vagas = inteiro(linha.get("QT_VAGA_TOTAL"))
-        matriculas = inteiro(linha.get("QT_MATRICULA_TOTAL"))
-        concluintes = inteiro(linha.get("QT_CONCLUINTE_TOTAL"))
-        ingressos = inteiro(linha.get("QT_INGRESSO_TOTAL"))
+        curso_por_codigo[cod_curso] = linha
+
+        # Este laço é o da CAPACIDADE. Matrícula, ingressante e concluinte são
+        # somados depois, no local de oferta onde a pessoa está.
 
         # SEM LOCAL DE OFERTA: cai para a UF-sede da mantenedora.
         #
@@ -400,23 +425,18 @@ def agregar_normalizado(cursos, polos, alunos, ies, mun_por_uf,
                 atribuida_pela_ies = True
 
         if not uf or uf not in ufs:
-            if matriculas or concluintes or ingressos or vagas:
+            if vagas:
                 sem_localizacao["linhas"] += 1
-                sem_localizacao["matriculas"] += matriculas
-                sem_localizacao["concluintes"] += concluintes
-                sem_localizacao["ingressos"] += ingressos
                 sem_localizacao["vagas"] += vagas
                 chave = formato or "(vazio)"
                 sem_localizacao["formatos"][chave] = (
                     sem_localizacao["formatos"].get(chave, 0) + 1)
             continue
 
-        uf_do_curso[cod_curso] = uf
         d = ufs[uf]
         if atribuida_pela_ies:
             por_ies["linhas"] += 1
             por_ies["vagas"] += vagas
-            por_ies["matriculas"] += matriculas
         ativo = situacao == SITUACAO_ATIVIDADE
 
         # --- capacidade: separa por situação
@@ -438,8 +458,6 @@ def agregar_normalizado(cursos, polos, alunos, ies, mun_por_uf,
         else:
             d["vagas_em_extincao"] += vagas
             d["n_cursos_em_extincao"] += 1
-            d["matriculas_em_extincao"] += matriculas
-            d["ingressos_em_extincao"] += ingressos
 
         # Presencial e semipresencial ocupam o município: os dois exigem
         # atividade presencial. O curso a distância, não.
@@ -452,28 +470,16 @@ def agregar_normalizado(cursos, polos, alunos, ies, mun_por_uf,
             if ativo and formato == FORMATO_PRESENCIAL:
                 m["vagas_presencial"] += vagas
                 m["cursos_presencial"] += 1
-            m["matriculas"] += matriculas
-            m["concluintes"] += concluintes
             # Instituição é capacidade: só conta a que oferta curso em
-            # atividade. As pessoas, acima, contam em qualquer situação.
+            # atividade.
             if ativo:
                 m["ies"].add(cod_ies)
 
-        # --- pessoas: contam em qualquer situação
-        d["matriculas"] += matriculas
-        d["concluintes"] += concluintes
-        d["ingressos"] += ingressos
+        # Perfil: só o presencial, o único recorte que a fonte entrega sem
+        # supressão e num lugar só (ver o cabeçalho deste arquivo).
         if formato == FORMATO_PRESENCIAL:
-            d["matriculas_presencial"] += matriculas
-        elif formato == FORMATO_SEMIPRESENCIAL:
-            d["matriculas_semipresencial"] += matriculas
-        elif formato == FORMATO_EAD:
-            d["matriculas_ead"] += matriculas
-
-        for destino, valor in perfil.get(cod_curso, {}).items():
-            d[destino] += valor
-        if (linha.get("TP_REDE") or "").strip() == "1":
-            d["_mat_publica"] += matriculas
+            for destino, valor in perfil.get(cod_curso, {}).items():
+                d[destino] += valor
 
         if vagas > 0 and ativo:
             vagas_ies[uf][cod_ies] += vagas
@@ -486,32 +492,26 @@ def agregar_normalizado(cursos, polos, alunos, ies, mun_por_uf,
             mant = ies.get(cod_ies, {}).get("mantenedora") or f"IES:{cod_ies}"
             vagas_mantenedora[uf][mant] += vagas
 
-    # --- polos: os que TÊM ALUNO, por curso e local de oferta
+    # --- local de oferta: as PESSOAS e os polos
     #
-    # A fonte é o nível 3 da tabela de aluno, não a tabela de local de oferta.
-    # A tabela de local lista o que a instituição DECLAROU, com ou sem
-    # estudante: em 2025 eram 43.023 linhas de polo ativo em 3.837 municípios,
-    # contra 20.892 em 3.045 com aluno. Publicar a declaração como alcance
-    # dizia que a formação chegava a 792 municípios onde não havia ninguém.
+    # A fonte é o nível 3 da tabela de aluno (curso x local de oferta). Dela
+    # saem duas coisas diferentes:
     #
-    # A unidade é a linha (curso x local), a mesma da camada 2 até 2024 e a
-    # mesma dos observatórios irmãos. Linha com zero matrícula conta: ela só
-    # existe porque há registro de aluno ali (trancado, desvinculado), como já
-    # acontecia na camada 2.
+    # PESSOAS (matrícula, ingressante, concluinte): todas as linhas, de todos os
+    # formatos e situações, contadas onde o aluno está. No presencial é o
+    # endereço do curso; na EaD é o polo, como na camada 2 até 2024.
     #
-    # Duas populações, separadas pela situação do curso, e o curso presencial
-    # fora das duas: o endereço de aula presencial não é polo.
+    # POLOS: só o que TEM ALUNO, de curso não presencial. A tabela de local de
+    # oferta lista o que a instituição DECLAROU, com ou sem estudante: em 2025
+    # eram 43.023 linhas de polo ativo em 3.837 municípios, contra 20.892 em
+    # 3.045 com aluno. A unidade é a linha (curso x local), e linha com zero
+    # matrícula conta: ela só existe porque há registro de aluno ali (trancado,
+    # desvinculado). Ativo e em extinção são populações separadas.
     niveis = {(l.get("TP_NIVEL_AGREGACAO") or "").strip() for l in polos}
     if niveis - {"3"}:
         raise SystemExit(
             f"[ERRO] a fatia de polo traz os níveis de agregação {sorted(niveis)}; "
             "só o nível 3 (curso x local de oferta) pode ser contado. Reextraia.")
-    formato_do_curso = {}
-    situacao_do_curso = {}
-    for linha in cursos:
-        cod = (linha.get("CO_CURSO") or "").strip()
-        formato_do_curso[cod] = (linha.get("TP_MODALIDADE_ENSINO") or "").strip()
-        situacao_do_curso[cod] = (linha.get("TP_SITUACAO") or "").strip()
 
     polos_por_uf = defaultdict(int)
     polos_mun_por_uf = defaultdict(set)
@@ -519,28 +519,89 @@ def agregar_normalizado(cursos, polos, alunos, ies, mun_por_uf,
     polos_ext_mun_por_uf = defaultdict(set)
     # Polo que a fonte não localiza (no exterior, em geral): contado e
     # declarado, nunca atribuído. Um polo é um ENDEREÇO: se a fonte não diz
-    # onde é, não há o que inferir — ao contrário da oferta a distância sem
+    # onde é, não há o que inferir — ao contrário da VAGA a distância sem
     # endereço, que é atribuída à UF-sede porque não tem endereço por natureza.
     polos_sem_uf = {True: 0, False: 0}
+    somado = defaultdict(lambda: [0, 0, 0])
     for linha in polos:
         cod_curso = (linha.get("CO_CURSO") or "").strip()
-        if cod_curso not in formato_do_curso:
+        curso = curso_por_codigo.get(cod_curso)
+        if curso is None:
             raise SystemExit(
                 f"[ERRO] polo do curso {cod_curso}, que não está na fatia de "
                 "cursos. As duas fatias vêm de extrações diferentes? Reextraia.")
-        if formato_do_curso[cod_curso] == FORMATO_PRESENCIAL:
-            continue
-        ativo = situacao_do_curso[cod_curso] == SITUACAO_ATIVIDADE
+        formato = (curso.get("TP_MODALIDADE_ENSINO") or "").strip()
+        ativo = (curso.get("TP_SITUACAO") or "").strip() == SITUACAO_ATIVIDADE
         uf = (linha.get("SG_UF_LO") or "").strip().upper()
-        if uf not in ufs:
-            polos_sem_uf[ativo] += 1
-            continue
         cod_mun = (linha.get("CO_MUNICIPIO_LO") or "").strip()
-        (polos_por_uf if ativo else polos_ext_por_uf)[uf] += 1
-        if cod_mun:
-            (polos_mun_por_uf if ativo else polos_ext_mun_por_uf)[uf].add(cod_mun)
-            if ativo:
-                municipios[uf][cod_mun]["polos_ead"] += 1
+        mat = contagem(linha.get("QT_MAT"), "QT_MAT")
+        conc = contagem(linha.get("QT_CONC"), "QT_CONC")
+        ing = contagem(linha.get("QT_ING"), "QT_ING")
+        for i, valor in enumerate((mat, conc, ing)):
+            somado[cod_curso][i] += valor
+        polo = formato != FORMATO_PRESENCIAL
+        # O perfil do presencial entrou pela UF do curso; se um dia as duas
+        # tabelas discordarem, percentual e matrícula passam a descrever
+        # estados diferentes.
+        if not polo and uf != (curso.get("SG_UF_LO") or "").strip().upper():
+            raise SystemExit(
+                f"[ERRO] curso presencial {cod_curso}: a tabela de aluno o põe "
+                f"em {uf!r} e a de curso, em {curso.get('SG_UF_LO')!r}.")
+
+        if uf not in ufs:
+            sem_localizacao["matriculas"] += mat
+            sem_localizacao["concluintes"] += conc
+            sem_localizacao["ingressos"] += ing
+            if polo:
+                polos_sem_uf[ativo] += 1
+            continue
+
+        d = ufs[uf]
+        d["matriculas"] += mat
+        d["concluintes"] += conc
+        d["ingressos"] += ing
+        if formato == FORMATO_PRESENCIAL:
+            d["matriculas_presencial"] += mat
+        elif formato == FORMATO_SEMIPRESENCIAL:
+            d["matriculas_semipresencial"] += mat
+        elif formato == FORMATO_EAD:
+            d["matriculas_ead"] += mat
+        if not ativo:
+            d["matriculas_em_extincao"] += mat
+            d["ingressos_em_extincao"] += ing
+        d["_mat_noturno"] += contagem(linha.get("QT_MAT_NOTURNO"),
+                                      "QT_MAT_NOTURNO")
+        if (curso.get("TP_REDE") or "").strip() == "1":
+            d["_mat_publica"] += mat
+
+        if polo:
+            (polos_por_uf if ativo else polos_ext_por_uf)[uf] += 1
+            if cod_mun:
+                (polos_mun_por_uf if ativo else polos_ext_mun_por_uf)[uf].add(cod_mun)
+
+        if (mat or conc) and not cod_mun:
+            raise SystemExit(
+                f"[ERRO] curso {cod_curso}: alunos em {uf} sem município. A soma "
+                "dos municípios deixaria de fechar com a do estado.")
+        # O município aparece se há gente ou polo ativo nele.
+        if cod_mun and (mat or conc or (polo and ativo)):
+            m = municipios[uf][cod_mun]
+            m["matriculas"] += mat
+            m["concluintes"] += conc
+            if formato == FORMATO_EAD:
+                m["matriculas_ead"] += mat
+            if polo and ativo:
+                m["polos_ead"] += 1
+
+    # Mover a pessoa de lugar só é legítimo se ninguém for criado nem perdido.
+    for cod_curso, curso in curso_por_codigo.items():
+        esperado = [contagem(curso.get(c), c) for c in (
+            "QT_MATRICULA_TOTAL", "QT_CONCLUINTE_TOTAL", "QT_INGRESSO_TOTAL")]
+        if somado.get(cod_curso, [0, 0, 0]) != esperado:
+            raise SystemExit(
+                f"[ERRO] curso {cod_curso}: os locais de oferta somam "
+                f"{somado.get(cod_curso)} (matrículas, concluintes, "
+                f"ingressantes) e o curso declara {esperado}. Reextraia.")
 
     for uf, d in ufs.items():
         d["ead_polos_registros"] = polos_por_uf.get(uf, 0)
@@ -560,7 +621,8 @@ def agregar_normalizado(cursos, polos, alunos, ies, mun_por_uf,
         "ativos": polos_sem_uf[True],
         "em_extincao": polos_sem_uf[False],
     }
-    _fechar(ufs, vagas_ies, vagas_mantenedora)
+    _fechar(ufs, vagas_ies, vagas_mantenedora,
+            base_perfil="matriculas_presencial")
     return ufs, _fechar_municipios(municipios, nomes_municipio), sem_localizacao
 
 
@@ -594,7 +656,11 @@ def _uf_vazia(uf, mun_total, populacao):
     }
 
 
-def _fechar(ufs, vagas_ies, vagas_mantenedora):
+def _fechar(ufs, vagas_ies, vagas_mantenedora, base_perfil="matriculas"):
+    """
+    `base_perfil` é a população que os percentuais de perfil descrevem: todas as
+    matrículas até 2024, só as presenciais no esquema normalizado.
+    """
     from indices import cr, hhi
 
     for uf, d in ufs.items():
@@ -642,14 +708,15 @@ def _fechar(ufs, vagas_ies, vagas_mantenedora):
         d["CR10"] = cr(vagas_ies.get(uf, {}), 10)
 
         base = d["matriculas"]
-        d["pct_mulheres"] = pct(d.pop("_mat_fem"), base)
+        perfil = d[base_perfil]
+        d["pct_mulheres"] = pct(d.pop("_mat_fem"), perfil)
         d["pct_noturno"] = pct(d.pop("_mat_noturno"), base)
         d["pct_ppi"] = pct(d.pop("_mat_preta") + d.pop("_mat_parda")
-                           + d.pop("_mat_indigena"), base)
-        d["pct_cor_nao_declarada"] = pct(d.pop("_mat_cornd"), base)
-        d["pct_financiamento"] = pct(d.pop("_mat_financ"), base)
-        d["pct_apoio_social"] = pct(d.pop("_mat_apoio"), base)
-        d["pct_reserva_vaga"] = pct(d.pop("_mat_reserva"), base)
+                           + d.pop("_mat_indigena"), perfil)
+        d["pct_cor_nao_declarada"] = pct(d.pop("_mat_cornd"), perfil)
+        d["pct_financiamento"] = pct(d.pop("_mat_financ"), perfil)
+        d["pct_apoio_social"] = pct(d.pop("_mat_apoio"), perfil)
+        d["pct_reserva_vaga"] = pct(d.pop("_mat_reserva"), perfil)
         d["pct_rede_publica"] = pct(d.pop("_mat_publica"), base)
         d["taxa_conclusao"] = pct(d["concluintes"], base)
 

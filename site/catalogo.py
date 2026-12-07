@@ -148,7 +148,8 @@ INDICADORES = [
 
     _i("matriculas_semipresencial", "Mat. semipres.",
        "Matrículas em cursos semipresenciais", "Fluxo",
-       "Estudantes matriculados em cursos de formato semipresencial.",
+       "Estudantes matriculados em cursos de formato semipresencial, contados "
+       "no polo ou local de oferta onde estão.",
        "matrículas", "contextual", "Censo INEP", dec=0),
 
     _i("polos_em_extincao", "Polos em extinção",
@@ -427,7 +428,10 @@ INDICADORES = [
 
     # ------------------------------------------------------------------ fluxo
     _i("matriculas", "Matrículas", "Matrículas totais", "Fluxo",
-       "Alunos matriculados, somando presencial e polos EaD.",
+       "Alunos matriculados em todos os formatos, contados onde estão: no "
+       "endereço do curso presencial ou no polo de apoio. É por isso que o "
+       "estado-sede de uma grande oferta a distância pode ter muitas vagas e "
+       "poucas matrículas.",
        "alunos", "contextual", "Censo INEP", dec=0, aliases=["matrículas"]),
 
     _i("matriculas_presencial", "Matrículas presenciais",
@@ -437,17 +441,18 @@ INDICADORES = [
 
     _i("matriculas_ead", "Matrículas EaD", "Matrículas em cursos a distância",
        "Fluxo",
-       "Alunos matriculados em cursos a distância. Na edição de 2025 são "
-       "contados na UF do curso (ou, sem local próprio, na da mantenedora), "
-       "não na UF do polo onde o aluno está.",
+       "Alunos matriculados em cursos a distância, contados no polo onde "
+       "estão — não na sede da mantenedora, que é onde ficam as vagas.",
        "alunos", "contextual", "Censo INEP", dec=0),
 
     _i("ingressos", "Ingressos", "Ingressantes no ano", "Fluxo",
-       "Alunos que ingressaram no curso no ano do Censo.",
+       "Alunos que ingressaram no curso no ano do Censo, contados onde estão: "
+       "no endereço do curso presencial ou no polo de apoio.",
        "alunos", "contextual", "Censo INEP", dec=0),
 
     _i("concluintes", "Concluintes", "Concluintes no ano", "Fluxo",
-       "Alunos que concluíram o curso no ano do Censo.",
+       "Alunos que concluíram o curso no ano do Censo, contados onde estavam: "
+       "no endereço do curso presencial ou no polo de apoio.",
        "alunos", "contextual", "Censo INEP", dec=0),
 
     _i("taxa_conclusao", "Taxa de conclusão", "Concluintes sobre matrículas",
@@ -458,21 +463,28 @@ INDICADORES = [
        aliases=["conclusão"]),
 
     # ----------------------------------------------------------------- perfil
-    _i("pct_mulheres", "% Mulheres", "Mulheres entre os matriculados",
-       "Perfil", "Percentual de mulheres entre os alunos matriculados.",
+    # Sexo, cor, financiamento, apoio e reserva são só do presencial: por polo
+    # o INEP suprime as contagens de até três pessoas. Ver etl/ingestao.py.
+    _i("pct_mulheres", "% Mulheres", "Mulheres entre os matriculados presenciais",
+       "Perfil",
+       "Percentual de mulheres entre os matriculados em cursos presenciais. A "
+       "distância fica de fora: por polo, o INEP suprime as contagens de até "
+       "três pessoas, e somar só o que sobra distorce o percentual.",
        "0 a 100%", "contextual", "Censo INEP", dec=1, min=0, max=100),
 
     _i("pct_ppi", "% Pretos, pardos e indígenas",
-       "Pretos, pardos e indígenas entre os matriculados", "Perfil",
-       "Percentual de alunos autodeclarados pretos, pardos ou indígenas. "
+       "Pretos, pardos e indígenas entre os matriculados presenciais", "Perfil",
+       "Percentual de alunos de cursos presenciais autodeclarados pretos, "
+       "pardos ou indígenas. "
        "Leia junto com a cor não declarada: onde esta é alta, o percentual "
        "está subestimado.",
        "0 a 100%", "contextual", "Censo INEP", dec=1, min=0, max=100,
        aliases=["ppi"]),
 
     _i("pct_cor_nao_declarada", "% Cor não declarada",
-       "Alunos sem declaração de cor ou raça", "Perfil",
-       "Percentual de matriculados sem cor ou raça declarada. É a margem de "
+       "Alunos presenciais sem declaração de cor ou raça", "Perfil",
+       "Percentual de matriculados presenciais sem cor ou raça declarada. É a "
+       "margem de "
        "incerteza do indicador de PPI, não um grupo à parte.",
        "0 a 100%", "contextual", "Censo INEP", dec=1, min=0, max=100),
 
@@ -486,16 +498,17 @@ INDICADORES = [
        "0 a 100%", "contextual", "Censo INEP", dec=1, min=0, max=100),
 
     _i("pct_financiamento", "% Com financiamento",
-       "Matrículas com financiamento estudantil", "Perfil",
-       "Percentual de matriculados com algum financiamento — FIES, ProUni ou "
-       "outros, reembolsáveis ou não.",
+       "Matrículas presenciais com financiamento estudantil", "Perfil",
+       "Percentual de matriculados em cursos presenciais com algum "
+       "financiamento — FIES, ProUni ou outros, reembolsáveis ou não.",
        "0 a 100%", "contextual", "Censo INEP", dec=1, min=0, max=100,
        aliases=["fies", "prouni"]),
 
     _i("pct_apoio_social", "% Com apoio social",
-       "Matrículas com apoio social", "Perfil",
-       "Percentual de matriculados que recebem alguma modalidade de apoio "
-       "social — moradia, alimentação, transporte, material.",
+       "Matrículas presenciais com apoio social", "Perfil",
+       "Percentual de matriculados em cursos presenciais que recebem alguma "
+       "modalidade de apoio social — moradia, alimentação, transporte, "
+       "material.",
        "0 a 100%", "contextual", "Censo INEP", dec=1, min=0, max=100),
 
     # ------------------------------------------------- só no nível municipal
@@ -513,9 +526,9 @@ INDICADORES = [
        "registros", "contextual", "Censo INEP", dec=0),
 
     _i("pct_reserva_vaga", "% Reserva de vagas",
-       "Matrículas por reserva de vagas", "Perfil",
-       "Percentual de matriculados que ingressaram por alguma política de "
-       "reserva de vagas.",
+       "Matrículas presenciais por reserva de vagas", "Perfil",
+       "Percentual de matriculados em cursos presenciais que ingressaram por "
+       "alguma política de reserva de vagas.",
        "0 a 100%", "contextual", "Censo INEP", dec=1, min=0, max=100,
        aliases=["cotas"]),
 ]

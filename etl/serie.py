@@ -53,7 +53,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from extrair_censo import (codificacao_do_membro,  # noqa: E402
+from extrair_censo import (codificacao_do_membro, contagem,  # noqa: E402
                            esquema_do_zip, normalizar, url_do_censo,
                            urls_do_censo)
 from rede import ZipRemotoHTTP, sondar  # noqa: E402
@@ -63,6 +63,10 @@ DADOS = REPO / "etl" / "dados"
 DATA = REPO / "data"
 
 DIM_PRESENCIAL, DIM_POLO, DIM_SEDE = "1", "2", "3"
+
+# Marca do agregado do esquema normalizado. Um cache sem ela somou matrícula e
+# concluinte na UF do curso, e reaproveitá-lo republicaria o defeito.
+REGRA_PESSOAS = "local de oferta"
 
 # Campos que significam a mesma coisa em todas as edições.
 CAMPOS = [
@@ -110,11 +114,12 @@ def _agregar_normalizado(z, ano, rotulo, alvo, alvo_ies):
     """
     Agrega uma edição do esquema normalizado para a série.
 
-    Os polos NÃO são lidos aqui. Eles moram no nível 3 da tabela de aluno, que
-    tem 835 MB, e a série leria essa tabela inteira para extrair duas
-    contagens. Em vez disso, usa-se a fatia que o `extrair_censo.py` já grava
-    quando o pipeline roda aquela edição; se ela não existir, os dois campos
-    saem NULOS — "não medido nesta passada" é verdade, zero não é.
+    Capacidade vem da tabela de curso. Pessoas (matrícula, concluinte) e polos
+    vêm do nível 3 da tabela de aluno, por local de oferta, como na camada 2
+    das edições anteriores. Essa tabela tem 835 MB, então usa-se a fatia que o
+    `extrair_censo.py` já grava quando o pipeline roda aquela edição; se ela
+    não existir, os campos que dependem dela saem NULOS — "não medido nesta
+    passada" é verdade, zero não é.
     """
     enc = codificacao_do_membro(z, alvo)
     uf_sede = {}
@@ -130,14 +135,14 @@ def _agregar_normalizado(z, ano, rotulo, alvo, alvo_ies):
     ufs = defaultdict(lambda: {
         "vagas_presencial": 0, "vagas_semipresencial": 0,
         "vagas_ead_ativa": 0, "vagas_em_extincao": 0, "vagas_total": 0,
-        "n_cursos_presencial": 0, "matriculas": 0, "concluintes": 0,
-        "_ies": set(), "_mun_oferta": set(),
+        "n_cursos_presencial": 0, "_ies": set(), "_mun_oferta": set(),
     })
     # CONTAGEM NACIONAL DE DISTINTOS, que não se obtém somando as UFs.
     # Ver o cabeçalho deste arquivo: somar conta cada instituição uma vez por
     # estado em que ela atua. O leitor novo tem de manter esse contrato.
     ies_nacional = set()
     lidas = casadas = 0
+    total_mat = total_conc = 0
     print(f"[SERIE] {ano}: lendo {alvo.rsplit('/', 1)[-1]} (esquema normalizado)")
     with z.membro_arquivo(alvo, encoding=enc) as f:
         for linha in csv.DictReader(f, delimiter=";"):
@@ -145,6 +150,10 @@ def _agregar_normalizado(z, ano, rotulo, alvo, alvo_ies):
             if normalizar(linha.get("NO_CINE_ROTULO")) != alvo_norm:
                 continue
             casadas += 1
+            total_mat += contagem(linha.get("QT_MATRICULA_TOTAL"),
+                                  "QT_MATRICULA_TOTAL")
+            total_conc += contagem(linha.get("QT_CONCLUINTE_TOTAL"),
+                                   "QT_CONCLUINTE_TOTAL")
             cod_ies = (linha.get("CO_IES") or "").strip()
             sigla = (linha.get("SG_UF_LO") or "").strip().upper() or None
             if not sigla:
@@ -162,8 +171,6 @@ def _agregar_normalizado(z, ano, rotulo, alvo, alvo_ies):
             if situacao == "1":
                 d["_ies"].add(cod_ies)
                 ies_nacional.add(cod_ies)
-            d["matriculas"] += inteiro(linha.get("QT_MATRICULA_TOTAL"))
-            d["concluintes"] += inteiro(linha.get("QT_CONCLUINTE_TOTAL"))
             # Capacidade ATIVA, a mesma definicao que a pagina publica.
             #
             # Uma versao anterior somava tudo aqui, "para manter a definicao
@@ -211,7 +218,16 @@ def _agregar_normalizado(z, ano, rotulo, alvo, alvo_ies):
             elif formato == "2" and situacao == "1":
                 d["vagas_ead_ativa"] += vagas
 
-    polos_reg, polos_mun = _polos_da_fatia(ano, rotulo)
+    local = _da_fatia_por_local(ano, rotulo)
+    polos_reg, polos_mun = local["polos"], local["municipios"]
+    matriculas, concluintes = local["matriculas"], local["concluintes"]
+    if matriculas is not None:
+        soma = (sum(matriculas.values()), sum(concluintes.values()))
+        if soma != (total_mat, total_conc):
+            raise SystemExit(
+                f"[ERRO] a fatia por local soma {soma} (matrículas, "
+                f"concluintes) e a tabela de curso, {(total_mat, total_conc)}. "
+                "A fatia é de outra extração; rode extrair_censo.py outra vez.")
 
     # A capacidade a distância AINDA É MEDIDA, mesmo quando não é publicada.
     #
@@ -242,8 +258,10 @@ def _agregar_normalizado(z, ano, rotulo, alvo, alvo_ies):
     #
     # As quantidades de curso dessa UF ficam em ZERO, e zero aqui é medida: ela
     # foi lida e não tem curso.
-    for sigla in set(polos_reg) | set(polos_mun):
-        if sigla not in ufs:
+    # A chave vazia é o que a fonte não localiza (exterior): fica fora das UFs
+    # e do Brasil, como já ficava nas edições anteriores.
+    for sigla in set(polos_reg) | set(polos_mun) | set(matriculas or ()):
+        if sigla and sigla not in ufs:
             ufs[sigla]
 
     saida = {}
@@ -262,12 +280,15 @@ def _agregar_normalizado(z, ano, rotulo, alvo, alvo_ies):
             "municipios_oferta": len(d["_mun_oferta"]),
             "ead_polos_registros": polos_reg.get(sigla),
             "ead_polos_municipios": polos_mun.get(sigla),
-            "matriculas": d["matriculas"],
-            "concluintes": d["concluintes"],
+            "matriculas": (None if matriculas is None
+                           else matriculas.get(sigla, 0)),
+            "concluintes": (None if concluintes is None
+                            else concluintes.get(sigla, 0)),
         }
     print(f"[SERIE] {ano}: {lidas} linhas, {casadas} do rótulo exato, "
           f"{len(saida)} UFs, {len(ies_nacional)} IES distintas no país")
     return {
+        "regra_pessoas": REGRA_PESSOAS,
         "ufs": saida,
         "nacional": {
             "n_ies": len(ies_nacional),
@@ -276,22 +297,26 @@ def _agregar_normalizado(z, ano, rotulo, alvo, alvo_ies):
     }
 
 
-def _polos_da_fatia(ano, rotulo):
+def _da_fatia_por_local(ano, rotulo):
     """
-    Polos por UF, lidos da fatia local — ou vazios, se ela não existir.
+    Polos, matrículas e concluintes por UF, lidos da fatia local de nível 3.
 
-    Vazio aqui vira `None` no agregado, não zero: a série não mede o que não
-    leu, e "não medido" é diferente de "não há".
+    Sem a fatia, polos voltam vazios (viram `None` no agregado) e as pessoas
+    voltam `None`: a série não mede o que não leu, e somá-las pela UF do curso
+    poria a EaD inteira na sede.
     """
     from extrair_censo import slug
     caminho = DADOS / f"polo_{slug(rotulo)}_{ano}.csv"
     if not caminho.exists():
-        print(f"[SERIE] {ano}: sem a fatia de polo; polos ficam nulos")
-        return {}, {}
-    # Mesma regra do pipeline, e pelos mesmos motivos: polo de curso
+        print(f"[SERIE] {ano}: sem a fatia por local; polos, matrículas e "
+              "concluintes ficam nulos")
+        return {"polos": {}, "municipios": {},
+                "matriculas": None, "concluintes": None}
+    # Polos: mesma regra do pipeline, e pelos mesmos motivos: polo de curso
     # PRESENCIAL nao e alcance de oferta a distancia, e polo de curso em
     # extinção é outra população — a rede que está sendo desmontada. Contar
     # as três juntas publica um alcance que não corresponde a rede nenhuma.
+    # Pessoas contam em qualquer formato e situação.
     curso = DADOS / f"curso_{slug(rotulo)}_{ano}.csv"
     formato, situacao = {}, {}
     if curso.exists():
@@ -302,9 +327,12 @@ def _polos_da_fatia(ano, rotulo):
                 situacao[cod] = (linha.get("TP_SITUACAO") or "").strip()
 
     registros, municipios = defaultdict(int), defaultdict(set)
+    matriculas, concluintes = defaultdict(int), defaultdict(int)
     with open(caminho, encoding="utf-8", newline="") as f:
         for linha in csv.DictReader(f, delimiter=";"):
             sigla = (linha.get("SG_UF_LO") or "").strip().upper()
+            matriculas[sigla] += contagem(linha.get("QT_MAT"), "QT_MAT")
+            concluintes[sigla] += contagem(linha.get("QT_CONC"), "QT_CONC")
             if not sigla:
                 continue
             cod_curso = (linha.get("CO_CURSO") or "").strip()
@@ -318,7 +346,10 @@ def _polos_da_fatia(ano, rotulo):
             mun = (linha.get("CO_MUNICIPIO_LO") or "").strip()
             if mun:
                 municipios[sigla].add(mun)
-    return (dict(registros), {u: len(v) for u, v in municipios.items()})
+    return {"polos": dict(registros),
+            "municipios": {u: len(v) for u, v in municipios.items()},
+            "matriculas": dict(matriculas),
+            "concluintes": dict(concluintes)}
 
 
 def agregar_ano(ano, rotulo="Administração"):
@@ -331,10 +362,13 @@ def agregar_ano(ano, rotulo="Administração"):
         # deduzi-la das partes é exatamente o erro que esta correção existe
         # para eliminar.
         if isinstance(guardado, dict) and "ufs" in guardado:
-            print(f"[SERIE] {ano}: usando agregado em cache")
-            return guardado
-        print(f"[SERIE] {ano}: cache em formato antigo, sem a contagem "
-              "nacional de IES — relendo a edição")
+            normalizado = any("vagas_em_extincao" in d
+                              for d in guardado["ufs"].values())
+            if not normalizado or guardado.get("regra_pessoas") == REGRA_PESSOAS:
+                print(f"[SERIE] {ano}: usando agregado em cache")
+                return guardado
+        print(f"[SERIE] {ano}: cache de formato ou regra antiga — relendo a "
+              "edição")
 
     url, situacao = url_do_censo(ano)
     if url is None:

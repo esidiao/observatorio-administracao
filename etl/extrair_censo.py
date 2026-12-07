@@ -133,6 +133,30 @@ def normalizar(texto):
     return re.sub(r"\s+", " ", s)
 
 
+_CONTAGEM = re.compile(r"\d+|\d{1,3}(?:\.\d{3})+")
+
+
+def contagem(valor, coluna):
+    """
+    Uma célula de quantidade do esquema normalizado, como inteiro.
+
+    Aceita o separador de milhar que o INEP grava DENTRO da célula nos recortes
+    de perfil (`"3.760"`). Ler isso com `isdigit()` devolvia zero justamente
+    nos maiores cursos, e o percentual publicado saía várias vezes menor sem
+    nada acusar.
+
+    Qualquer outra coisa aborta, inclusive o "-" de célula suprimida: quem
+    soma tem de decidir o que fazer com a supressão, e a única decisão que
+    esta função se recusa a tomar é transformá-la em zero.
+    """
+    texto = (valor or "").strip()
+    if not _CONTAGEM.fullmatch(texto):
+        raise SystemExit(
+            f"[ERRO] {coluna} = {texto!r}, que não é uma quantidade. Célula "
+            "suprimida ou vazia não vira zero: reveja a regra antes de somar.")
+    return int(texto.replace(".", ""))
+
+
 def slug(texto):
     s = normalizar(texto).lower()
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
@@ -453,8 +477,9 @@ def _extrair_normalizado(z, url, ano, rotulo, alvo_curso, alvo_ies,
         Não tem mais `TP_DIMENSAO`: a camada virou atributo de outra tabela.
       · `tabela_aluno` tem o perfil (sexo, raça, turno, financiamento, apoio,
         reserva), que saiu da tabela de cursos, no nível de curso; e, no nível
-        de local de oferta (curso x local), os POLOS que têm aluno — o
-        equivalente à antiga camada 2.
+        de local de oferta (curso x local), os POLOS que têm aluno, com
+        matrículas, ingressantes e concluintes de cada um — o equivalente à
+        antiga camada 2.
       · `tabela_local_oferta` NÃO é lida. Ela lista o local DECLARADO pela
         instituição, com ou sem estudante: em 2025 eram 43.023 linhas de polo
         ativo contra pouco menos da metade com aluno, e o alcance publicado
@@ -589,11 +614,12 @@ def _extrair_normalizado(z, url, ano, rotulo, alvo_curso, alvo_ies,
         "polo_nivel_usado": NIVEL_LOCAL,
         "aluno_nivel_nota": (
             "A tabela de aluno conta a MESMA pessoa em três níveis de "
-            "agregação (1 IES, 2 curso, 3 local de oferta). O perfil sai do "
-            "nível 2; somar a tabela inteira triplicaria o país. O nível 3 só "
-            "é usado para dizer ONDE há polo com aluno: nele o INEP suprime "
-            "contagens de até três por proteção de dado pessoal, então perfil "
-            "por local de oferta teria buraco nos lugares pequenos."),
+            "agregação (1 IES, 2 curso, 3 local de oferta). Somar a tabela "
+            "inteira triplicaria o país. O nível 3 diz ONDE: polos com aluno e "
+            "matrículas, ingressantes e concluintes por local de oferta, que "
+            "somam o total de cada curso. Nele o INEP suprime os recortes de "
+            "perfil de até três pessoas, então o perfil sai do nível 2 e, por "
+            "estado, descreve só os cursos presenciais."),
         "ies_cadastradas": n_ies,
         "extraido_em": date.today().isoformat(),
         **(origem or {"lido_de": "INEP por Range"}),
