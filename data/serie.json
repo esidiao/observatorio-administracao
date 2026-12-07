@@ -96,8 +96,8 @@
    "municipios_oferta": 674,
    "ead_polos_registros": 20892,
    "ead_polos_municipios": 3045,
-   "matriculas": 653449,
-   "concluintes": 73963
+   "matriculas": 653282,
+   "concluintes": 73940
   }
  },
  "ufs": {
@@ -161,8 +161,8 @@
     "municipios_oferta": 1,
     "ead_polos_registros": 107,
     "ead_polos_municipios": 20,
-    "matriculas": 304,
-    "concluintes": 64
+    "matriculas": 1549,
+    "concluintes": 157
    }
   },
   "AL": {
@@ -225,8 +225,8 @@
     "municipios_oferta": 4,
     "ead_polos_registros": 211,
     "ead_polos_municipios": 44,
-    "matriculas": 5568,
-    "concluintes": 719
+    "matriculas": 5009,
+    "concluintes": 488
    }
   },
   "AM": {
@@ -289,8 +289,8 @@
     "municipios_oferta": 15,
     "ead_polos_registros": 355,
     "ead_polos_municipios": 54,
-    "matriculas": 6096,
-    "concluintes": 905
+    "matriculas": 12077,
+    "concluintes": 1384
    }
   },
   "AP": {
@@ -353,8 +353,8 @@
     "municipios_oferta": 3,
     "ead_polos_registros": 63,
     "ead_polos_municipios": 9,
-    "matriculas": 827,
-    "concluintes": 167
+    "matriculas": 2262,
+    "concluintes": 252
    }
   },
   "BA": {
@@ -417,8 +417,8 @@
     "municipios_oferta": 37,
     "ead_polos_registros": 1252,
     "ead_polos_municipios": 274,
-    "matriculas": 13297,
-    "concluintes": 1279
+    "matriculas": 31993,
+    "concluintes": 2933
    }
   },
   "CE": {
@@ -481,8 +481,8 @@
     "municipios_oferta": 17,
     "ead_polos_registros": 698,
     "ead_polos_municipios": 128,
-    "matriculas": 11092,
-    "concluintes": 1430
+    "matriculas": 23651,
+    "concluintes": 2431
    }
   },
   "DF": {
@@ -545,8 +545,8 @@
     "municipios_oferta": 1,
     "ead_polos_registros": 286,
     "ead_polos_municipios": 1,
-    "matriculas": 246120,
-    "concluintes": 23905
+    "matriculas": 8815,
+    "concluintes": 1092
    }
   },
   "ES": {
@@ -609,8 +609,8 @@
     "municipios_oferta": 14,
     "ead_polos_registros": 471,
     "ead_polos_municipios": 67,
-    "matriculas": 5350,
-    "concluintes": 851
+    "matriculas": 11232,
+    "concluintes": 1450
    }
   },
   "GO": {
@@ -673,8 +673,8 @@
     "municipios_oferta": 39,
     "ead_polos_registros": 710,
     "ead_polos_municipios": 97,
-    "matriculas": 14644,
-    "concluintes": 1910
+    "matriculas": 17106,
+    "concluintes": 2002
    }
   },
   "MA": {
@@ -737,8 +737,8 @@
     "municipios_oferta": 20,
     "ead_polos_registros": 524,
     "ead_polos_municipios": 113,
-    "matriculas": 6711,
-    "concluintes": 791
+    "matriculas": 13730,
+    "concluintes": 1349
    }
   },
   "MG": {
@@ -801,8 +801,8 @@
     "municipios_oferta": 91,
     "ead_polos_registros": 2229,
     "ead_polos_municipios": 414,
-    "matriculas": 28456,
-    "concluintes": 3805
+    "matriculas": 62441,
+    "concluintes": 7314
    }
   },
   "MS": {
@@ -865,8 +865,8 @@
     "municipios_oferta": 14,
     "ead_polos_registros": 398,
     "ead_polos_municipios": 63,
-    "matriculas": 9001,
-    "concluintes": 895
+    "matriculas": 9581,
+    "concluintes": 1125
    }
   },
   "MT": {
@@ -929,8 +929,8 @@
     "municipios_oferta": 21,
     "ead_polos_registros": 472,
     "ead_polos_municipios": 84,
-    "matriculas": 10271,
-    "concluintes": 966
+    "matriculas": 11585,
+    "concluintes": 1213
    }
   },
   "PA": {
@@ -993,8 +993,8 @@
     "municipios_oferta": 17,
     "ead_polos_registros": 763,
     "ead_polos_municipios": 110,
-    "matriculas": 4504,
-    "concluintes": 789
+    "matriculas": 22411,
+    "concluintes": 2088
    }
   },
   "PB": {
@@ -1057,8 +1057,8 @@
     "municipios_oferta": 9,
     "ead_polos_registros": 307,
     "ead_polos_municipios": 71,
-    "matriculas": 7228,
-    "concluintes": 1094
+    "matriculas": 8566,
+    "concluintes": 1030
    }
   },
   "PE": {
@@ -1121,8 +1121,8 @@
     "municipios_oferta": 24,
     "ead_polos_registros": 639,
     "ead_polos_municipios": 105,
-    "matriculas": 15525,
-    "concluintes": 1907
+    "matriculas": 22539,
+    "concluintes": 2409
    }
   },
   "PI": {
@@ -1185,8 +1185,8 @@
     "municipios_oferta": 14,
     "ead_polos_registros": 314,
     "ead_polos_municipios": 62,
-    "matriculas": 6411,
-    "concluintes": 763
+    "matriculas": 10391,
+    "concluintes": 1033
    }
   },
   "PR": {
@@ -1249,8 +1249,8 @@
     "municipios_oferta": 52,
     "ead_polos_registros": 1740,
     "ead_polos_municipios": 270,
-    "matriculas": 77046,
-    "concluintes": 9185
+    "matriculas": 53504,
+    "concluintes": 6707
    }
   },
   "RJ": {
@@ -1313,8 +1313,8 @@
     "municipios_oferta": 31,
     "ead_polos_registros": 1509,
     "ead_polos_municipios": 88,
-    "matriculas": 27041,
-    "concluintes": 3339
+    "matriculas": 63282,
+    "concluintes": 7520
    }
   },
   "RN": {
@@ -1377,8 +1377,8 @@
     "municipios_oferta": 6,
     "ead_polos_registros": 230,
     "ead_polos_municipios": 47,
-    "matriculas": 3602,
-    "concluintes": 536
+    "matriculas": 6209,
+    "concluintes": 771
    }
   },
   "RO": {
@@ -1441,8 +1441,8 @@
     "municipios_oferta": 9,
     "ead_polos_registros": 204,
     "ead_polos_municipios": 31,
-    "matriculas": 1607,
-    "concluintes": 156
+    "matriculas": 4870,
+    "concluintes": 435
    }
   },
   "RR": {
@@ -1505,8 +1505,8 @@
     "municipios_oferta": 1,
     "ead_polos_registros": 66,
     "ead_polos_municipios": 13,
-    "matriculas": 411,
-    "concluintes": 58
+    "matriculas": 1469,
+    "concluintes": 118
    }
   },
   "RS": {
@@ -1569,8 +1569,8 @@
     "municipios_oferta": 59,
     "ead_polos_registros": 1366,
     "ead_polos_municipios": 201,
-    "matriculas": 15041,
-    "concluintes": 2227
+    "matriculas": 44915,
+    "concluintes": 5189
    }
   },
   "SC": {
@@ -1633,8 +1633,8 @@
     "municipios_oferta": 41,
     "ead_polos_registros": 878,
     "ead_polos_municipios": 140,
-    "matriculas": 20336,
-    "concluintes": 2285
+    "matriculas": 30056,
+    "concluintes": 3740
    }
   },
   "SE": {
@@ -1697,8 +1697,8 @@
     "municipios_oferta": 5,
     "ead_polos_registros": 160,
     "ead_polos_municipios": 33,
-    "matriculas": 1522,
-    "concluintes": 174
+    "matriculas": 3839,
+    "concluintes": 422
    }
   },
   "SP": {
@@ -1761,8 +1761,8 @@
     "municipios_oferta": 123,
     "ead_polos_registros": 4782,
     "ead_polos_municipios": 460,
-    "matriculas": 114248,
-    "concluintes": 13643
+    "matriculas": 166458,
+    "concluintes": 18967
    }
   },
   "TO": {
@@ -1825,8 +1825,8 @@
     "municipios_oferta": 6,
     "ead_polos_registros": 158,
     "ead_polos_municipios": 46,
-    "matriculas": 1190,
-    "concluintes": 120
+    "matriculas": 3742,
+    "concluintes": 321
    }
   }
  }

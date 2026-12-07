@@ -170,6 +170,7 @@ def juntar_absorcao(ufs, municipios_por_uf, absorcao):
 def proveniencia(bruto, qualidade, absorcao):
     meta_abs = (absorcao or {}).get("metadados", {})
     meta_rais = meta_abs.get("rais") or {}
+    sem = bruto["metadados"].get("sem_localizacao") or {}
     fontes = {
         "censo": {
             "presente": True,
@@ -202,6 +203,15 @@ def proveniencia(bruto, qualidade, absorcao):
             "vagas de EaD estão registradas na UF-SEDE DA MANTENEDORA, não onde "
             "o aluno estuda. Todo número de vagas que inclui EaD descreve onde a "
             "vaga foi OFERTADA, não onde ela é ocupada.",
+            "Matrículas, ingressantes e concluintes contam onde o aluno está: "
+            "no endereço do curso presencial ou no polo de apoio. O que a fonte "
+            "não localiza (polos no exterior) não entra em nenhum estado nem no "
+            f"total do país: {sem.get('matriculas', 0)} matrículas e "
+            f"{sem.get('concluintes', 0)} concluintes nesta edição.",
+            "Os percentuais de sexo, cor ou raça, financiamento, apoio social e "
+            "reserva de vagas descrevem só os matriculados em cursos "
+            "presenciais: por local de oferta o INEP suprime as contagens de até "
+            "três pessoas, e suprimido não é zero.",
             "Administração pública é rótulo CINE separado (3.530 registros no "
             "Censo 2024) e área de avaliação separada no CPC 2022 (65 cursos). "
             "Está FORA deste recorte, por decisão de escopo declarada — não por "

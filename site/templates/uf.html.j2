@@ -125,9 +125,16 @@
          data-valor="{{ d[campo] if d[campo] is not none else '' }}"></div>
     {% endfor %}
   </div>
+  <p class="nota">
+    Matrículas, ingressantes e concluintes contam onde o aluno está: no
+    endereço do curso presencial ou no polo de apoio. Os percentuais de
+    mulheres, cor ou raça, financiamento, apoio social e reserva de vagas
+    descrevem só os cursos presenciais, porque por polo o INEP suprime as
+    contagens de até três pessoas.
+  </p>
   {% if d.pct_cor_nao_declarada and d.pct_cor_nao_declarada > 15 %}
   <p class="nota">
-    {{ d.pct_cor_nao_declarada | numero(1) }}% dos matriculados não declararam
+    {{ d.pct_cor_nao_declarada | numero(1) }}% dos matriculados presenciais não declararam
     cor ou raça. O percentual de pretos, pardos e indígenas acima é, portanto,
     um piso — não uma medida fechada.
   </p>

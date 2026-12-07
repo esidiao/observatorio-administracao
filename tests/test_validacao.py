@@ -79,9 +79,23 @@ POLOS_SEM_UF_ATIVOS = 47
 POLOS_SEM_UF_EM_EXTINCAO = 0
 
 MUNICIPIOS_COM_OFERTA_OU_POLO = 3054
-MATRICULAS = 653449
-CONCLUINTES = 73963
-INGRESSOS = 344653
+# Soma das UFs: quem a fonte não localiza (polo no exterior) fica fora, e
+# declarado. Os dois juntos são o total da tabela de curso.
+MATRICULAS = 653282
+CONCLUINTES = 73940
+INGRESSOS = 344565
+SEM_UF_MATRICULAS = 167
+SEM_UF_CONCLUINTES = 23
+SEM_UF_INGRESSOS = 88
+
+# Matrícula a distância no estado do POLO. Pela UF do curso o DF saía com
+# 243.016, SP com 56.050 e MG com 7.938.
+MATRICULAS_EAD_POR_POLO = {"DF": 5768, "SP": 108210, "MG": 41913}
+
+# Perfil dos matriculados PRESENCIAIS no país, média das UFs ponderada pelas
+# matrículas presenciais.
+PERFIL_PRESENCIAL = {"pct_mulheres": 52.9, "pct_ppi": 38.4,
+                     "pct_financiamento": 19.2, "pct_reserva_vaga": 11.4}
 
 # 37 cursos a distância vêm sem local de oferta próprio e são atribuídos à
 # UF-sede da mantenedora: 209.627 vagas, 18% da capacidade ativa. Nenhum curso
@@ -383,10 +397,109 @@ def test_polo_da_pagina_municipal_e_da_serie_e_o_mesmo():
 
 def test_fluxo():
     ufs = _ler("nacional.json")["ufs"]
-    assert _soma(ufs, "matriculas") == MATRICULAS, (
-        f"matrículas: esperado {MATRICULAS}, veio {_soma(ufs, 'matriculas')}")
-    assert _soma(ufs, "concluintes") == CONCLUINTES, (
-        f"concluintes: esperado {CONCLUINTES}, veio {_soma(ufs, 'concluintes')}")
+    sem = _ler("bruto.json")["metadados"]["sem_localizacao"]
+    for campo, nas_ufs, fora in (
+            ("matriculas", MATRICULAS, SEM_UF_MATRICULAS),
+            ("concluintes", CONCLUINTES, SEM_UF_CONCLUINTES),
+            ("ingressos", INGRESSOS, SEM_UF_INGRESSOS)):
+        assert _soma(ufs, campo) == nas_ufs, (
+            f"{campo}: esperado {nas_ufs}, veio {_soma(ufs, campo)}")
+        assert sem[campo] == fora, (
+            f"{campo} sem UF: esperado {fora}, veio {sem[campo]}")
+
+
+def test_matricula_a_distancia_conta_no_polo():
+    ufs = _ler("nacional.json")["ufs"]
+    for sigla, esperado in MATRICULAS_EAD_POR_POLO.items():
+        assert ufs[sigla]["matriculas_ead"] == esperado, (
+            f"{sigla}: matrículas EaD {ufs[sigla]['matriculas_ead']}, esperado "
+            f"{esperado} (pelos polos)")
+
+
+def test_pessoas_fecham_entre_uf_municipio_e_serie():
+    ufs = _ler("nacional.json")["ufs"]
+    serie = _ler("serie.json")["ufs"]
+    for sigla, d in ufs.items():
+        lista = _ler(f"municipios/{sigla}.json")["municipios"]
+        for campo in ("matriculas", "matriculas_ead", "concluintes"):
+            soma = sum(m[campo] for m in lista)
+            assert soma == d[campo], (
+                f"{sigla}.{campo}: municípios somam {soma}, estado {d[campo]}")
+        for campo in ("matriculas", "concluintes"):
+            assert serie[sigla][str(CENSO)][campo] == d[campo], (
+                f"{sigla}.{campo}: série {serie[sigla][str(CENSO)][campo]}, "
+                f"página {d[campo]}")
+        assert d["matriculas"] == (d["matriculas_presencial"]
+                                   + d["matriculas_ead"]
+                                   + d["matriculas_semipresencial"]), sigla
+
+
+def test_perfil_e_o_do_presencial():
+    """
+    Pega os dois defeitos que o perfil já teve: o milhar com ponto lido como
+    zero (DF publicava 9,4% de mulheres) e a base trocada.
+    """
+    ufs = _ler("nacional.json")["ufs"]
+    total = _soma(ufs, "matriculas_presencial")
+    for campo, esperado in PERFIL_PRESENCIAL.items():
+        medio = sum(d[campo] * d["matriculas_presencial"]
+                    for d in ufs.values()) / total
+        assert abs(medio - esperado) <= 0.1, (
+            f"{campo} presencial no país: {medio:.1f}, esperado {esperado}")
+
+
+def test_regra_de_local_com_caso_sintetico():
+    """
+    Roda o agregador num curso a distância com sede no DF e alunos em SP e no
+    exterior. Não depende de `etl/dados/`, então vale no CI.
+    """
+    sys.path.insert(0, str(REPO / "etl"))
+    from extrair_censo import contagem
+    from ingestao import agregar_normalizado
+
+    assert contagem("3.760", "x") == 3760
+    for suprimido in ("-", "", "3,5"):
+        try:
+            contagem(suprimido, "x")
+        except SystemExit:
+            continue
+        raise AssertionError(f"{suprimido!r} virou número")
+
+    base = {"CO_IES": "1", "TP_SITUACAO": "1", "TP_REDE": "2",
+            "QT_VAGA_TOTAL": "100"}
+    cursos = [
+        {**base, "CO_CURSO": "p", "TP_MODALIDADE_ENSINO": "1",
+         "SG_UF_LO": "DF", "CO_MUNICIPIO_LO": "5300108",
+         "QT_MATRICULA_TOTAL": "10", "QT_CONCLUINTE_TOTAL": "1",
+         "QT_INGRESSO_TOTAL": "4"},
+        {**base, "CO_CURSO": "d", "TP_MODALIDADE_ENSINO": "2",
+         "SG_UF_LO": "", "CO_MUNICIPIO_LO": "",
+         "QT_MATRICULA_TOTAL": "32", "QT_CONCLUINTE_TOTAL": "3",
+         "QT_INGRESSO_TOTAL": "9"},
+    ]
+    local = lambda curso, uf, mun, mat, conc, ing: {
+        "TP_NIVEL_AGREGACAO": "3", "CO_CURSO": curso, "SG_UF_LO": uf,
+        "CO_MUNICIPIO_LO": mun, "QT_MAT": mat, "QT_CONC": conc,
+        "QT_ING": ing, "QT_MAT_NOTURNO": "0"}
+    polos = [local("p", "DF", "5300108", "10", "1", "4"),
+             local("d", "SP", "3550308", "30", "3", "8"),
+             local("d", "", "", "2", "0", "1")]
+    zeros = {f"QT_MAT_{c}": "0" for c in (
+        "PRETA", "PARDA", "INDIGENA", "CORND", "FINANC", "APOIO_SOCIAL",
+        "RESERVA_VAGA")}
+    alunos = [{**zeros, "TP_NIVEL_AGREGACAO": "2", "CO_CURSO": "p",
+               "QT_MAT_FEM": "5"},
+              {**zeros, "TP_NIVEL_AGREGACAO": "2", "CO_CURSO": "d",
+               "QT_MAT_FEM": "32"}]
+    ufs, municipios, sem = agregar_normalizado(
+        cursos, polos, alunos, {"1": {"uf_sede": "DF", "mantenedora": "m"}},
+        {"DF": 1, "SP": 645}, {}, {})
+    assert (ufs["DF"]["vagas_ead"], ufs["DF"]["matriculas_ead"]) == (100, 0)
+    assert (ufs["SP"]["vagas_ead"], ufs["SP"]["matriculas_ead"]) == (0, 30)
+    assert municipios["SP"][0]["matriculas_ead"] == 30
+    assert (sem["matriculas"], sem["ingressos"]) == (2, 1)
+    assert ufs["DF"]["pct_mulheres"] == 50.0, "perfil é o do presencial"
+    assert ufs["SP"]["pct_mulheres"] is None, "sem presencial, sem perfil"
 
 
 def test_concentracao_por_mantenedora_nunca_e_menor_que_por_ies():
@@ -739,6 +852,8 @@ def test_limitacoes_declaradas():
         "2022": "o ciclo do CPC",
         "cempre": "a cobertura do CEMPRE",
         "vínculos": "a contagem de vínculos e não de pessoas na RAIS",
+        "onde o aluno está": "o lugar em que matrícula e concluinte contam",
+        "cursos presenciais": "a população que o perfil descreve",
     }
     faltando = [motivo for chave, motivo in exigidas.items() if chave not in texto]
     assert not faltando, "limitações não declaradas: " + "; ".join(faltando)
