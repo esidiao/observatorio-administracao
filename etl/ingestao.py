@@ -328,7 +328,7 @@ def _perfil_por_curso(alunos):
     return por_curso
 
 
-def agregar_normalizado(cursos, locais, alunos, ies, mun_por_uf,
+def agregar_normalizado(cursos, polos, alunos, ies, mun_por_uf,
                         nomes_municipio, populacao):
     ufs = {uf: _uf_vazia_normalizado(uf, mun_por_uf.get(uf, 0), populacao.get(uf))
            for uf in mun_por_uf}
@@ -440,8 +440,6 @@ def agregar_normalizado(cursos, locais, alunos, ies, mun_por_uf,
             d["n_cursos_em_extincao"] += 1
             d["matriculas_em_extincao"] += matriculas
             d["ingressos_em_extincao"] += ingressos
-            if formato == FORMATO_EAD:
-                d["_ies_ead"].add(cod_ies)
 
         # Presencial e semipresencial ocupam o município: os dois exigem
         # atividade presencial. O curso a distância, não.
@@ -456,7 +454,10 @@ def agregar_normalizado(cursos, locais, alunos, ies, mun_por_uf,
                 m["cursos_presencial"] += 1
             m["matriculas"] += matriculas
             m["concluintes"] += concluintes
-            m["ies"].add(cod_ies)
+            # Instituição é capacidade: só conta a que oferta curso em
+            # atividade. As pessoas, acima, contam em qualquer situação.
+            if ativo:
+                m["ies"].add(cod_ies)
 
         # --- pessoas: contam em qualquer situação
         d["matriculas"] += matriculas
@@ -485,26 +486,26 @@ def agregar_normalizado(cursos, locais, alunos, ies, mun_por_uf,
             mant = ies.get(cod_ies, {}).get("mantenedora") or f"IES:{cod_ies}"
             vagas_mantenedora[uf][mant] += vagas
 
-    # --- polos: tabela própria, contados por LOCAL distinto
+    # --- polos: os que TÊM ALUNO, por curso e local de oferta
     #
-    # Contar linhas inflaria: a tabela tem uma linha por (local x curso), então
-    # um polo que atende três cursos apareceria três vezes. Contar
-    # CO_LOCAL_OFERTA distinto é correto quer as bandeiras se sobreponham ou
-    # não — e é por isso que a contagem não soma sede com polo.
-    # SÃO TRÊS POPULAÇÕES, E SOMÁ-LAS PRODUZ UM NÚMERO QUE NÃO MEDE NADA.
+    # A fonte é o nível 3 da tabela de aluno, não a tabela de local de oferta.
+    # A tabela de local lista o que a instituição DECLAROU, com ou sem
+    # estudante: em 2025 eram 43.023 linhas de polo ativo em 3.837 municípios,
+    # contra 20.892 em 3.045 com aluno. Publicar a declaração como alcance
+    # dizia que a formação chegava a 792 municípios onde não havia ninguém.
     #
-    # A bandeira `IN_LOCAL_OFERTA_POLO` marca, na mesma tabela:
+    # A unidade é a linha (curso x local), a mesma da camada 2 até 2024 e a
+    # mesma dos observatórios irmãos. Linha com zero matrícula conta: ela só
+    # existe porque há registro de aluno ali (trancado, desvinculado), como já
+    # acontecia na camada 2.
     #
-    #     polo de curso a distância em extinção   a rede que está sendo desfeita
-    #     polo de curso ativo não presencial      a rede que ficou de pé
-    #     polo de curso PRESENCIAL                endereço de aula presencial
-    #
-    # Somar os três publica um alcance que mistura a rede que morre com a que
-    # nasce, e acrescenta endereços de curso presencial que não são alcance de
-    # oferta a distância de jeito nenhum.
-    #
-    # São duas contagens, pela mesma regra da capacidade: a rede ativa e a
-    # rede em extinção, separadas, e o presencial fora das duas.
+    # Duas populações, separadas pela situação do curso, e o curso presencial
+    # fora das duas: o endereço de aula presencial não é polo.
+    niveis = {(l.get("TP_NIVEL_AGREGACAO") or "").strip() for l in polos}
+    if niveis - {"3"}:
+        raise SystemExit(
+            f"[ERRO] a fatia de polo traz os níveis de agregação {sorted(niveis)}; "
+            "só o nível 3 (curso x local de oferta) pode ser contado. Reextraia.")
     formato_do_curso = {}
     situacao_do_curso = {}
     for linha in cursos:
@@ -512,70 +513,39 @@ def agregar_normalizado(cursos, locais, alunos, ies, mun_por_uf,
         formato_do_curso[cod] = (linha.get("TP_MODALIDADE_ENSINO") or "").strip()
         situacao_do_curso[cod] = (linha.get("TP_SITUACAO") or "").strip()
 
-    polos_por_uf = defaultdict(set)
+    polos_por_uf = defaultdict(int)
     polos_mun_por_uf = defaultdict(set)
-    polos_ext_por_uf = defaultdict(set)
+    polos_ext_por_uf = defaultdict(int)
     polos_ext_mun_por_uf = defaultdict(set)
-    # Polo que a fonte não localiza: contado e declarado, nunca atribuído.
-    #
-    # Antes a linha caía num `continue` sem contador, e o total nacional
-    # (que é a soma das UFs) ficava alguns polos abaixo das linhas da fonte,
-    # sem nada explicando a diferença. Um polo é por definição um ENDEREÇO:
-    # se a fonte não diz onde é, não há o que inferir — ao contrário da oferta
-    # a distância sem endereço, que é atribuída à UF-sede porque não tem
-    # endereço por natureza.
-    polos_sem_uf = {True: set(), False: set()}
-    polos_sem_codigo = {True: 0, False: 0}
-    for linha in locais:
-        if (linha.get("IN_LOCAL_OFERTA_POLO") or "").strip() != "1":
-            continue
-        uf = (linha.get("SG_UF_LO") or "").strip().upper()
-        cod_curso_sem_uf = (linha.get("CO_CURSO") or "").strip()
-        if uf not in ufs:
-            if formato_do_curso.get(cod_curso_sem_uf) != FORMATO_PRESENCIAL:
-                polos_sem_uf[
-                    situacao_do_curso.get(cod_curso_sem_uf) == SITUACAO_ATIVIDADE
-                ].add((linha.get("CO_LOCAL_OFERTA") or "").strip())
-            continue
+    # Polo que a fonte não localiza (no exterior, em geral): contado e
+    # declarado, nunca atribuído. Um polo é um ENDEREÇO: se a fonte não diz
+    # onde é, não há o que inferir — ao contrário da oferta a distância sem
+    # endereço, que é atribuída à UF-sede porque não tem endereço por natureza.
+    polos_sem_uf = {True: 0, False: 0}
+    for linha in polos:
         cod_curso = (linha.get("CO_CURSO") or "").strip()
-        # Polo de curso presencial nao e alcance de oferta a distancia.
-        if formato_do_curso.get(cod_curso) == FORMATO_PRESENCIAL:
+        if cod_curso not in formato_do_curso:
+            raise SystemExit(
+                f"[ERRO] polo do curso {cod_curso}, que não está na fatia de "
+                "cursos. As duas fatias vêm de extrações diferentes? Reextraia.")
+        if formato_do_curso[cod_curso] == FORMATO_PRESENCIAL:
             continue
-        cod_local = (linha.get("CO_LOCAL_OFERTA") or "").strip()
+        ativo = situacao_do_curso[cod_curso] == SITUACAO_ATIVIDADE
+        uf = (linha.get("SG_UF_LO") or "").strip().upper()
+        if uf not in ufs:
+            polos_sem_uf[ativo] += 1
+            continue
         cod_mun = (linha.get("CO_MUNICIPIO_LO") or "").strip()
-        ativo = situacao_do_curso.get(cod_curso) == SITUACAO_ATIVIDADE
-        alvo_polos = polos_por_uf if ativo else polos_ext_por_uf
-        alvo_muns = polos_mun_por_uf if ativo else polos_ext_mun_por_uf
-        # SEM CÓDIGO DE LOCAL NÃO É UM LOCAL.
-        #
-        # Parte das linhas de polo vem com UF e município e sem
-        # `CO_LOCAL_OFERTA`. O código vazio entrava no conjunto como se fosse
-        # um local, então todas as linhas sem código de uma mesma UF
-        # colapsavam em UM polo — um polo inventado por UF afetada.
-        #
-        # A linha não é descartada: o município dela é conhecido e continua
-        # contando no alcance territorial, que é a pergunta que ela sabe
-        # responder. Contar cada linha como um polo distinto seria o erro
-        # oposto, porque a mesma unidade aparece uma vez por curso que atende.
-        if cod_local:
-            alvo_polos[uf].add(cod_local)
-        else:
-            polos_sem_codigo[ativo] += 1
+        (polos_por_uf if ativo else polos_ext_por_uf)[uf] += 1
         if cod_mun:
-            alvo_muns[uf].add(cod_mun)
+            (polos_mun_por_uf if ativo else polos_ext_mun_por_uf)[uf].add(cod_mun)
             if ativo:
                 municipios[uf][cod_mun]["polos_ead"] += 1
 
     for uf, d in ufs.items():
-        # Contagem de LOCAIS DISTINTOS, nao de linhas: a tabela tem uma linha
-        # por (local x curso), e um polo que atende tres cursos apareceria
-        # tres vezes. E nao se somam bandeiras: `IN_SEDE` e
-        # `IN_LOCAL_OFERTA_POLO` não são exclusivos — há local que é os
-        # dois —, então somar sede com polo contaria o mesmo endereço
-        # duas vezes.
-        d["ead_polos_registros"] = len(polos_por_uf.get(uf, ()))
+        d["ead_polos_registros"] = polos_por_uf.get(uf, 0)
         d["_municipios_polo"] = polos_mun_por_uf.get(uf, set())
-        d["polos_em_extincao"] = len(polos_ext_por_uf.get(uf, ()))
+        d["polos_em_extincao"] = polos_ext_por_uf.get(uf, 0)
         d["polos_em_extincao_municipios"] = len(
             polos_ext_mun_por_uf.get(uf, ()))
 
@@ -587,14 +557,8 @@ def agregar_normalizado(cursos, locais, alunos, ies, mun_por_uf,
     # Publicado mesmo quando é zero: campo que só aparece quando há problema
     # ensina o leitor a não procurá-lo.
     sem_localizacao["polos_sem_uf"] = {
-        "ativos": len(polos_sem_uf[True]),
-        "em_extincao": len(polos_sem_uf[False]),
-    }
-    # Linhas de polo que a fonte traz sem identificar o local. O município
-    # delas conta; a identidade do polo, não. Publicado mesmo quando é zero.
-    sem_localizacao["polos_sem_codigo"] = {
-        "ativos": polos_sem_codigo[True],
-        "em_extincao": polos_sem_codigo[False],
+        "ativos": polos_sem_uf[True],
+        "em_extincao": polos_sem_uf[False],
     }
     _fechar(ufs, vagas_ies, vagas_mantenedora)
     return ufs, _fechar_municipios(municipios, nomes_municipio), sem_localizacao
@@ -750,12 +714,12 @@ def main():
     print(f"[INGESTAO] esquema: {esquema}")
     sem_localizacao = None
     if esquema == "normalizado":
-        locais = carregar_fatia("local_oferta_administracao", args.ano)
+        polos = carregar_fatia("polo_administracao", args.ano)
         alunos = carregar_fatia("aluno_administracao", args.ano)
-        print(f"[INGESTAO] {len(linhas)} cursos, {len(locais)} locais de "
-              f"oferta, {len(alunos)} linhas de aluno (nível curso)")
+        print(f"[INGESTAO] {len(linhas)} cursos, {len(polos)} linhas de aluno "
+              f"por local de oferta, {len(alunos)} por curso")
         ufs, municipios, sem_localizacao = agregar_normalizado(
-            linhas, locais, alunos, ies, mun_por_uf, nomes, populacao)
+            linhas, polos, alunos, ies, mun_por_uf, nomes, populacao)
     else:
         ufs, municipios = agregar(linhas, ies, mun_por_uf, nomes, populacao)
 

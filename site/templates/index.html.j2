@@ -58,7 +58,9 @@
       <span class="kpi-valor">{{ panorama.vagas_total | numero }}</span>
       <span class="kpi-rotulo">Vagas anuais</span>
       <span class="kpi-nota">{{ panorama.vagas_presencial | numero }} presenciais ·
-        {{ panorama.vagas_ead | numero }} EaD</span>
+        {{ panorama.vagas_ead | numero }} EaD
+        {%- if panorama.vagas_semipresencial %} ·
+        {{ panorama.vagas_semipresencial | numero }} semipresenciais{% endif %}</span>
     </div>
     <div class="kpi">
       <span class="kpi-valor">{{ panorama.matriculas | numero }}</span>
